@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>חיבורים ביצר – דשבורד Meta Ads</title>
+<meta name="claude:search" content="Hebrew right-to-left dashboard for Meta Ads (Facebook and Instagram) campaigns. Load an Ads Manager CSV or Excel export and see revenue, ROAS, spend, purchases and CPA, a trend chart, funnel, placement and audience breakdowns, a sortable campaign table and prioritised recommendations. White page with mint, black and gold. Opens with sample data.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f7f8f7;--card:#fff;--ink:#121614;--mut:#59625e;--line:#e2e6e3;--mint:#0f9f78;--mintD:#08684d;--mintL:#d9f3e9;--gold:#b8860b;--goldD:#795600;--goldL:#fbf0d2;--red:#b3261e;--redL:#fce6e3;--gray:#9aa39f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,36px);font-weight:800;line-height:1.1}h2{font-size:clamp(22px,3vw,27px);font-weight:800;line-height:1.2}h3{font-size:17px;font-weight:700}
+.w{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,32px)}
+section{padding-block:26px}
+.mut,small{color:var(--mut);font-size:14px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,select,input{min-height:44px;border:1px solid #cbd1cd;background:#fff;border-radius:10px;padding:6px 14px}
+button{cursor:pointer;font-weight:500}button:hover{background:#eef1ef}button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink)}.pri:hover{background:#2c3531}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding-block:20px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+#demo{background:var(--goldL);color:#4b3600;font-weight:500}#demo .w{padding-block:10px}
+[hidden]{display:none!important}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-top:20px}
+.filters label,.form label{display:grid;gap:3px;font-size:14px;color:var(--mut)}.filters select{max-width:260px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.g{display:grid;gap:16px}
+.hero{grid-template-columns:1.25fr 1fr}.k3{grid-template-columns:repeat(3,1fr);margin-top:16px}.two{grid-template-columns:1fr 1fr}.k4{grid-template-columns:repeat(4,1fr)}
+.big{background:var(--ink);color:#fff;border-color:var(--ink);padding:28px}.big .mut{color:#c3ccc7}
+.num{font-weight:800;line-height:1.1;font-size:32px;margin-block:4px}.big .num{font-size:clamp(46px,7.5vw,78px)}.roas .num{font-size:clamp(42px,6vw,62px)}
+.n{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap}
+.chip{display:inline-block;border-radius:7px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap;background:#e9edea;color:#38413d}
+.good{background:var(--mintL);color:var(--mintD)}.ok{background:var(--goldL);color:var(--goldD)}.bad{background:var(--redL);color:#8c1b14}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;align-items:center}
+.scale{position:relative;display:flex;gap:2px;height:12px;margin:22px 0 6px;direction:ltr}.scale i{display:block}.scale i:first-child{border-radius:6px 0 0 6px}.scale i:nth-child(3){border-radius:0 6px 6px 0}.scale b{position:absolute;top:-7px;width:5px;height:26px;margin-left:-2px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 2px #fff}
+.sl{position:relative;height:22px;direction:ltr;font-size:14px;color:var(--mut)}.sl span{position:absolute;transform:translateX(-50%)}
+.hd{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}.lg i.l{height:3px;vertical-align:4px;width:16px}
+svg{display:block;width:100%;direction:ltr;overflow:visible}svg text{font:13px Heebo,Arial;fill:var(--mut)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#fff;border:1px solid #cbd1cd;border-radius:10px;box-shadow:0 6px 20px #0002;padding:9px 13px;font-size:14px;min-width:150px}#tip div{display:flex;justify-content:space-between;gap:16px}
+.bar{height:12px;background:#e9edea;border-radius:6px;overflow:hidden;margin-block:8px}.bar i{display:block;height:100%;border-radius:6px}
+.row{padding-block:12px;border-top:1px solid var(--line)}.row:first-child{border:0;padding-top:0}
+.rh{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center}
+.sh{display:grid;grid-template-columns:1fr 46px;gap:10px;align-items:center;font-size:14px;margin-top:5px}.sh .bar{height:9px;margin:0}
+.rec{background:#fff;border-block:1px solid var(--line)}
+.rec .g{margin-top:18px}.it{padding-block:14px;border-top:1px solid var(--line)}.it p{margin-top:5px;max-width:68ch}.it b.t{display:block;margin-top:5px;line-height:1.35}
+.verdict{border-radius:14px;padding:16px 20px;margin-top:16px}
+.fs{display:grid;grid-template-columns:minmax(110px,150px) 1fr 84px;gap:12px;align-items:center}.fs .bar{height:22px;margin:0}.fs b{text-align:left}
+.st{padding:5px 0 5px;font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}th button{border:0;padding:0;background:none;font-size:14px;font-weight:700;min-height:36px}th{font-size:14px}td.v{font-variant-numeric:tabular-nums}td:first-child{white-space:normal;min-width:210px}td small{display:block}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:14px}.tools input{flex:1 1 200px}
+.tabs{display:flex}.tabs button{border-radius:0;margin-inline-start:-1px}.tabs button:first-child{border-radius:0 10px 10px 0}.tabs button:last-child{border-radius:10px 0 0 10px}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+summary{cursor:pointer;padding-block:10px;font-weight:500}
+dialog{border:0;border-radius:18px;padding:24px;width:min(760px,calc(100vw - 24px));max-height:90vh;color:var(--ink)}dialog::backdrop{background:#0007}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-block:16px}.form select,.form input{width:100%}
+textarea{width:100%;border:1px solid #cbd1cd;border-radius:10px;padding:10px;min-height:90px;direction:ltr}
+.err{color:var(--red);font-weight:500}
+@media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.k4{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.k3{grid-template-columns:minmax(0,1fr)}.card{padding:16px}.filters label{flex:1 1 140px}.filters select{max-width:none;width:100%}.fs{grid-template-columns:104px 1fr 66px;gap:8px;font-size:14px}}
+</style></head><body>
+<header><div class="w top"><div><h1>חיבורים ביצר</h1><p class="mut">ביצועי קמפיינים ב-Meta Ads · פייסבוק ואינסטגרם · <span id="period"></span></p></div>
+<div class="btns"><button class="pri" id="bImp">טעינת ייצוא מ-Ads Manager</button><button id="bSet">יעדים וספים</button></div></div>
+<div id="demo"><div class="w">נתוני הדגמה בלבד. אלה לא הנתונים של החשבון, וכך גם המסקנות והיעדים. טעינת קובץ ייצוא תחליף הכול.</div></div>
+<div id="real" class="w mut" style="padding-bottom:12px" hidden><span id="src"></span> <button id="bDemo" style="min-height:36px;padding:2px 10px;font-size:14px">הסרת הקובץ וחזרה להדגמה</button></div></header>
+<main>
+<div class="w filters">
+<label>טווח תאריכים<select id="fRange"><option value="7">7 ימים אחרונים</option><option value="14">14 ימים אחרונים</option><option value="30">30 ימים אחרונים</option><option value="all">כל התקופה בקובץ</option><option value="custom">טווח מותאם</option></select></label>
+<label class="cu" hidden>מתאריך<input type="date" id="fFrom"></label><label class="cu" hidden>עד תאריך<input type="date" id="fTo"></label>
+<label>קמפיין<select id="fCamp"></select></label>
+<label>סטטוס<select id="fStat"><option value="">הכול</option><option value="1">פעיל</option><option value="0">כבוי</option></select></label>
+<button id="bReset">איפוס</button></div>
+<div id="empty" class="w" style="padding-block:40px" hidden><div class="card"><h2>אין נתונים בסינון הזה</h2><p>כדאי להרחיב את טווח התאריכים או לאפס את הסינון.</p></div></div>
+<div id="body">
+<section class="w"><div class="g hero"><div class="card big" id="kRev"></div><div class="card roas" id="kRoas"></div></div><div class="g k3" id="kRest"></div></section>
+<section class="w"><div class="card"><div class="hd"><h2>מכירות מול הוצאה</h2><div class="lg"><span><i class="l" style="background:var(--mint)"></i>הכנסות</span><span><i style="background:var(--gold)"></i>הוצאה</span></div></div><div id="trend"></div></div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>יעד מול ביצוע</h2></div><div class="g two" id="goals"></div></div></section>
+<section class="rec"><div class="w"><div class="hd"><h2>מסקנות והמלצות</h2><button id="bCopy">העתקת המסקנות</button></div><p class="mut" id="recNote"></p><div id="verdict"></div><div class="g two" id="recs"></div></div></section>
+<section class="w"><div class="hd"><h2>איפה יושבות המכירות</h2></div><div class="g two"><div class="card"><div class="hd"><h3>פלטפורמה ומיקום</h3><div class="lg"><span><i style="background:var(--mint)"></i>חלק מההכנסות</span><span><i style="background:var(--gray)"></i>חלק מהקליקים</span></div></div><div id="plat"></div></div>
+<div class="card"><div class="hd"><h3>קהל קר מול רימרקטינג</h3><div class="lg"><span><i style="background:var(--mint)"></i>חלק מההכנסות</span><span><i style="background:var(--gold)"></i>חלק מההוצאה</span></div></div><div id="aud"></div></div></div></section>
+<section class="w"><div class="hd"><h2>משפך ואיכות תנועה</h2></div><div class="g k4" id="health"></div><div class="card" id="funnel" style="margin-top:16px"></div></section>
+<section class="w"><div class="card"><div class="hd"><h2>קמפיינים ומודעות</h2><div class="tabs" id="tabs"><button data-l="camp">קמפיינים</button><button data-l="adset">קבוצות מודעות</button><button data-l="ad">מודעות</button></div></div>
+<div class="tools"><input id="q" type="search" placeholder="חיפוש לפי שם" aria-label="חיפוש לפי שם"><select id="tTag" aria-label="סינון לפי תגית"><option value="">כל התגיות</option></select><select id="tSort" aria-label="מיון"></select></div>
+<div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div><button id="more" style="margin-top:12px" hidden>הצגת כל השורות</button>
+<details><summary>איך נקבעות התגיות והמדדים</summary><div class="mut" id="rules"></div></details></div></section>
+</div></main>
+<div id="tip" hidden></div>
+<dialog id="dImp" aria-labelledby="iT"><h2 id="iT">טעינת ייצוא מ-Ads Manager</h2>
+<p style="margin-top:8px">ב-Ads Manager, בלשונית המודעות (Ads): להוסיף פירוט (Breakdown) לפי יום ולפי מיקום, לוודא שמופיעות העמודות Purchases, Purchases conversion value, Link clicks, Landing page views ו-Adds to cart, ולייצא כ-CSV או Excel. כדאי לכלול גם את התקופה הקודמת, לצורך השוואה.</p>
+<div class="form"><label>קובץ CSV או Excel<input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls"></label></div>
+<label class="mut" for="paste">או הדבקת טבלה, כולל שורת הכותרות</label><textarea id="paste"></textarea>
+<button id="bPaste">קריאת הטבלה שהודבקה</button><p class="err" id="iErr" role="alert"></p>
+<div id="map" hidden><h3>התאמת עמודות</h3><p class="mut" id="mapN"></p><div class="form" id="mapF"></div></div>
+<div class="btns"><button class="pri" id="bLoad" disabled>הצגת הדשבורד</button><button data-x>ביטול</button></div><p class="mut" style="margin-top:12px">הקובץ נקרא בדפדפן הזה ונשמר רק בו. הוא לא נשלח לשום מקום.</p></dialog>
+<dialog id="dSet" aria-labelledby="sT"><h2 id="sT">יעדים וספים</h2><form id="sF"><div class="form">
+<label>יעד הכנסות חודשי (₪)<input type="number" min="0" step="any" id="s_revM"></label><label>יעד ROAS<input type="number" min="0" step="any" id="s_roasT"></label><label>תקציב יומי לחשבון (₪)<input type="number" min="0" step="any" id="s_budget"></label><label>רווח גולמי ממכירה (%)<input type="number" min="0" max="100" step="any" id="s_margin"></label>
+<label>ROAS חלש: מתחת ל-<input type="number" min="0" step="any" id="s_weak" required></label><label>ROAS מצוין: מעל<input type="number" min="0" step="any" id="s_good" required></label><label>סף התראת תדירות<input type="number" min="1" step="any" id="s_freq" required></label><label>סף CTR נמוך (%)<input type="number" min="0" step="any" id="s_ctr" required></label></div>
+<p class="err" id="sErr" role="alert"></p><p class="mut" style="margin-bottom:14px">הרווח הגולמי הוא מה שנשאר ממכירה אחרי עלות המוצר והמשלוח, ולפני פרסום. כשהוא מוגדר, הדשבורד מחשב רווח אמיתי ונקודת איזון.</p><div class="btns"><button class="pri">שמירה</button><button type="button" data-x>ביטול</button></div></form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const div=(a,b)=>b>0&&a!=null?a/b:null,iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))},dd=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5)+1,sd=s=>s.slice(8)+'/'+s.slice(5,7);
+const nf=(v,d=0)=>v==null||!isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const N=s=>`<span class="n">${s}</span>`,CUR={ILS:'₪',USD:'$',EUR:'€',GBP:'£'};
+const money=(v,d=0)=>v==null?'—':N((v<0?'-':'')+(CUR[D.cur]??D.cur+' ')+nf(Math.abs(v),d)),pc=(v,d=0)=>v==null?'—':N(nf(v*100,d)+'%'),x2=v=>v==null?'—':N(nf(v,2)),int=v=>N(nf(v));
+const strip=h=>{const e=document.createElement('div');e.innerHTML=h;return e.textContent};
+
+/* ---- fields: key, label, matching patterns (checked in order) ---- */
+const F=[['date','יום',[/^(day|date|יום|תאריך)$/]],['camp','שם קמפיין',[/^campaign name$/,/^שם ה?קמפיין$/,/^campaign$/,/^קמפיין$/]],
+['adset','קבוצת מודעות',[/^ad ?set name$/,/^שם (סדרת|קבוצת|ערכת) ה?מודעות$/,/^ad ?set$/]],['ad','שם מודעה',[/^ad name$/,/^שם ה?מודעה$/]],
+['status','סטטוס',[/^ad delivery$/,/^(delivery|delivery status|status|סטטוס|הצגה|מצב)$/,/^ad ?set delivery$/,/^campaign delivery$/,/^(סטטוס|הצגת|מצב) /]],
+['obj','מטרת הקמפיין',[/^(campaign )?objective$/,/^(מטרה|יעד)( ה?קמפיין)?$/]],['aud','סוג קהל',[/^(audience|audience segments?|קהל|סוג קהל)$/]],
+['plat','פלטפורמה',[/^(publisher )?platform$/,/^פלטפורמה/]],['place','מיקום',[/^(platform )?placement$/,/^(מיקום|מיקום מודעה)$/]],
+['spend','הוצאה',[/^amount spent/,/^(ה?סכום שהוצא|spend|הוצאה)/]],['imp','חשיפות',[/^impressions$/,/^(חשיפות|הופעות)$/]],['reach','תפוצה (Reach)',[/^reach$/,/^(תפוצה|טווח הגעה|חשיפה ייחודית|הגעה)$/]],['freqv','תדירות',[/^(frequency|תדירות)$/]],
+['clicks','קליקים על קישור',[/^link clicks$/,/^(קליקים|לחיצות|הקלקות) על ה?קישור/]],['lpv','צפיות בדף נחיתה',[/^(website )?landing page views$/,/^צפיות ב?דפ?י?ף? ?ה?נחיתה/]],
+['atc','הוספות לסל',[/^adds to cart$/,/^(website )?adds? to cart$/,/^(הוספות|הוספה) לסל/]],['ic','התחלות תשלום',[/^(website )?checkouts initiated$/,/^initiate checkout$/,/^(התחלות|תהליכי) (תשלום|קופה)/]],
+['pur','רכישות',[/^purchases$/,/^website purchases$/,/^רכישות$/,/^רכישות באתר/]],['rev','ערך רכישות (הכנסות)',[/^purchases? conversion value/,/^website purchases? conversion value/,/^(ערך ה?המרת? (של )?(ה?)רכישות|ערך המרות? רכישות?|ערך רכישות)/]],
+['roasv','ROAS',[/^purchase roas/,/^website purchase roas/,/roas/]],['leads','לידים',[/^leads$/,/^website leads$/,/^לידים$/]]];
+const M=['spend','imp','reach','clicks','lpv','atc','ic','pur','rev','leads'];
+const norm=s=>String(s??'').replace(/[\u200e\u200f\ufeff]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+const audOf=s=>/retarg|remark|\brmk?t?\b|\brt\b|\bwarm\b|\bhot\b|רימרקט|רטרגט|existing|engaged|נוטשי|מבקרי|לקוחות קיימים|קהל חם/i.test(s)?'רימרקטינג':/prosp|\bcold\b|broad|lal|look ?a ?like|interest|new audience|\btof|קהל קר|קרים|רחב|דומה|דומים|תחומי עניין/i.test(s)?'קהל קר':'לא מסווג';
+const platOf=s=>{const v=norm(s);return !v?'לא ידוע':/instagram|אינסטגרם/.test(v)?'אינסטגרם':/facebook|פייסבוק/.test(v)?'פייסבוק':/messenger|מסנג/.test(v)?'מסנג׳ר':/audience/.test(v)?'Audience Network':/threads/.test(v)?'Threads':String(s)};
+const placeOf=s=>{const v=norm(s).replace(/_/g,' ');return !v?'לא ידוע':/reel|רילס/.test(v)?'רילס':/stor|סטורי/.test(v)?'סטוריז':/marketplace/.test(v)?'Marketplace':/feed|פיד/.test(v)?'פיד':/explore/.test(v)?'Explore':/search/.test(v)?'חיפוש':String(s)};
+
+/* ---- demo data (seeded, clearly marked in the page) ---- */
+function demo(){let s=20250;const r=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296},rn=()=>r()+r()+r()-1.5;
+const bin=(n,p)=>{let k=0;for(let i=0;i<n;i++)if(r()<p)k++;return k};
+const A=[ // campaign,objective,audience,adset,ad,active,spend/day,cpm,ctr,lpv,atc,buy,aov,dailyFreq,fatigue
+['מכירות | קהל קר','Sales','קהל קר','קהל רחב 25–55','רילס – תהליך יצירה',1,120,30,.0185,.8,.095,.37,235,1.18,0],
+['מכירות | קהל קר','Sales','קהל קר','קהל רחב 25–55','קרוסלה – מוצרים מובילים',1,65,33,.013,.79,.085,.34,240,1.15,0],
+['מכירות | קהל קר','Sales','קהל קר','דומים לרוכשים 1%','סרטון המלצה',1,70,37,.015,.78,.09,.36,245,1.24,0],
+['מכירות | רימרקטינג','Sales','רימרקטינג','מבקרי אתר 30 יום','קרוסלה – מוצרים שנצפו',1,55,46,.021,.82,.14,.42,250,1.86,.35],
+['מכירות | רימרקטינג','Sales','רימרקטינג','נוטשי סל 14 יום','תזכורת לסל',1,24,52,.024,.83,.18,.45,255,1.95,.3],
+['תנועה | תחומי עניין','Traffic','קהל קר','תחומי עניין – יצירה ובית','תמונה סטטית',1,68,18,.024,.55,.03,.25,210,1.22,0],
+['לידים | הצטרפות לרשימה','Leads','קהל קר','קהל רחב – טופס','טופס הרשמה',1,28,27,.012,.7,.03,.25,215,1.12,0],
+['מכירות | השקה קודמת','Sales','קהל קר','קהל רחב – השקה','וידאו השקה',0,60,34,.009,.74,.06,.3,230,1.2,0]];
+const P=[['פייסבוק','פיד',.24,.95,1.05],['אינסטגרם','פיד',.2,1,1.15],['אינסטגרם','רילס',.29,1.1,1.1],['אינסטגרם','סטוריז',.17,.9,.95],['פייסבוק','רילס',.1,1.15,.45]];
+const out=[],end=addD(iso(new Date()),-1);
+for(let i=59;i>=0;i--){const date=addD(end,-i),t=(59-i)/59,wk=[1.08,1.05,1,.98,.95,.85,1.02][new Date(date).getUTCDay()],grow=.88+.24*t;
+for(const a of A){if(!a[5]&&i<22)continue;for(const p of P){const spend=Math.max(1,a[6]*p[2]*wk*grow*(1+rn()*.25)),imp=Math.round(spend/a[7]*1000*(1+rn()*.1)),f=a[13]*(1+a[14]*.3*(t-.5)),clicks=bin(imp,a[8]*p[3]*(1-a[14]*t)),lpv=bin(clicks,a[9]),atc=bin(lpv,a[10]*p[4]),ic=bin(atc,.68),pur=bin(ic,a[11]/.68);let rev=0;for(let k=0;k<pur;k++)rev+=Math.round(a[12]*(.7+r()*.6));
+out.push({date,camp:a[0],obj:a[1],aud:a[2],adset:a[3],ad:a[4],on:a[5],plat:p[0],place:p[1],spend:+spend.toFixed(2),imp,reach:Math.round(imp/f),clicks,lpv,atc,ic,pur,rev,leads:a[1]=='Leads'?bin(clicks,.18):0})}}}
+return{rows:out,has:Object.fromEntries([...M,'date','camp','adset','ad','status','obj','plat','place','aud'].map(k=>[k,1])),cur:'ILS',demo:1,daily:1}}
+
+const LS={get(k){try{return JSON.parse(localStorage.getItem('metaDash.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('metaDash.'+k,JSON.stringify(v));return 1}catch{return 0}},del(k){try{localStorage.removeItem('metaDash.'+k)}catch{}}};
+const BASE={weak:2,good:3.5,freq:3,ctr:1,revM:null,roasT:null,budget:null,margin:null},DEMO_S={...BASE,freq:1.6,revM:45000,roasT:3.5,budget:460};
+const BM={lpv:.7,atc:.05,buy:.3};
+let D=LS.get('data')||demo(),S=D.demo?{...DEMO_S}:{...BASE,freq:D.daily?1.6:3,...LS.get('set')},f={range:'30',from:'',to:'',camp:'',stat:''},T={l:'camp',sort:'spend',dir:-1,q:'',tag:'',all:0},cur={};
+
+function agg(rows){const o=Object.fromEntries(M.map(k=>[k,0]));for(const r of rows)for(const k of M)o[k]+=r[k]||0;
+const h=k=>D.has[k]?o[k]:null;const g={n:rows.length};for(const k of M)g[k]=h(k);
+if(g.leads!=null){const c=new Set(rows.filter(r=>r.leads>0).map(r=>r.camp));g.cpl=div(rows.reduce((a,r)=>a+(c.has(r.camp)?r.spend:0),0),g.leads)}
+g.roas=div(g.rev,g.spend);g.cpa=div(g.spend,g.pur);g.aov=div(g.rev,g.pur);g.cpm=g.imp==null?null:div(g.spend*1000,g.imp);g.ctr=div(g.clicks,g.imp);g.cpc=div(g.spend,g.clicks);g.freq=div(g.imp,g.reach);g.r1=div(g.lpv,g.clicks);g.r2=div(g.atc,g.lpv);g.r3=div(g.pur,g.atc);g.cvr=div(g.pur,g.lpv??g.clicks);return g}
+function group(rows,kf){const m=new Map;for(const r of rows){const k=kf(r);(m.get(k)||m.set(k,[]).get(k)).push(r)}return[...m].map(([k,rs])=>({k,rs,...agg(rs)}))}
+const cls=r=>r==null?'':r<S.weak?'bad':r<=S.good?'ok':'good',clsT={bad:'חלש',ok:'תקין',good:'מצוין','':'אין נתון'};
+const TAG={scale:['לסקייל','good'],fat:['לעקוב / שחיקה','ok'],stop:['לעצור / שורף תקציב','bad'],keep:['להמשיך',''],few:['אין מספיק נתונים',''],lead:['לידים: לבחון לפי CPL',''],off:['כבוי','']};
+function drop(rs){if(!D.has.date||!D.has.clicks||cur.days<14)return null;const mid=addD(cur.from,Math.floor(cur.days/2)),a=agg(rs.filter(r=>r.date<mid)),b=agg(rs.filter(r=>r.date>=mid));return a.imp>=5000&&b.imp>=5000&&a.clicks>=40&&a.ctr?b.ctr/a.ctr-1:null}
+function tag(e){if(!e.on)return'off';if(/lead|ליד/i.test(e.obj||'')||e.leads>0&&!e.pur)return'lead';if(e.pur==null)return'few';const ref=cur.A.cpa||0;
+if(e.spend<Math.max(2*ref,1)&&e.pur<5||!cur.A.pur)return'few';if(e.roas!=null&&e.roas<S.weak)return'stop';if(e.freq>=S.freq||e.drop<=-.2)return'fat';if(e.roas>S.good)return e.pur>=5?'scale':'few';return'keep'}
+function ents(l,rows){const ks={camp:['camp'],adset:['camp','adset'],ad:['camp','adset','ad']}[l];return group(rows,r=>ks.map(k=>r[k]).join('\u0001')).map(e=>{const r=e.rs[0];e.name=r[l]||'ללא שם';e.par=ks.slice(0,-1).map(k=>r[k]).filter(Boolean).join(' › ');e.on=e.rs.some(r=>r.on);e.aud=r.aud;e.obj=r.obj;e.drop=drop(e.rs);e.tag=tag(e);return e})}
+
+function select(){const ds=D.rows.map(r=>r.date).filter(Boolean);let lo='',hi='';for(const d of ds){if(!lo||d<lo)lo=d;if(d>hi)hi=d}
+const base=D.rows.filter(r=>(!f.camp||r.camp==f.camp)&&(f.stat===''||r.on==+f.stat));cur={lo,hi,days:null};let rows=base;
+if(hi){let a=lo,b=hi;if(f.range=='custom'){a=f.from||lo;b=f.to||hi}else if(f.range!='all'){a=addD(hi,1-f.range);if(a<lo)a=lo}
+cur.from=a;cur.to=b;cur.days=Math.max(1,dd(a,b));rows=base.filter(r=>r.date>=a&&r.date<=b);const pb=addD(a,-1),pa=addD(a,-cur.days);if(pa>=lo&&f.range!='all'){const p=base.filter(r=>r.date>=pa&&r.date<=pb);if(p.length)cur.P=agg(p)}}
+cur.rows=rows;cur.A=agg(rows);for(const l of['camp','adset','ad'])cur[l]=D.has[l]?ents(l,rows):[]}
+
+function delta(k,up=1){const p=cur.P?.[k],c=cur.A[k];if(!p||c==null)return`<span class="mut">אין תקופה קודמת להשוואה</span>`;const d=c/p-1,g=Math.abs(d)<.005?'':up?(d*up>0?'good':'bad'):'';return`<span><span class="chip ${g}">${N((d>0?'+':'')+nf(d*100,1)+'%')}</span> <span class="mut">מול התקופה הקודמת</span></span>`}
+const miss=(k,t)=>D.has[k]?'':`<p class="mut">${t}</p>`;
+
+function kpis(){const A=cur.A,prof=A.rev==null?null:S.margin?A.rev*S.margin/100-A.spend:A.rev-A.spend;
+$('kRev').innerHTML=`<h3>הכנסות ממכירות (Revenue)</h3><div class="num">${money(A.rev)}</div><div class="foot">${delta('rev')}</div><p style="margin-top:16px;font-size:18px">${prof==null?'בקובץ אין עמודת ערך רכישות, ולכן אי אפשר לחשב הכנסות.':(S.margin?'רווח אחרי עלות המכר ופרסום: ':'נשאר אחרי הוצאות פרסום: ')+`<b>${money(prof)}</b>`}</p>${prof!=null&&!S.margin?'<p class="mut">לפני עלות המוצר. הגדרת רווח גולמי ב״יעדים וספים״ תציג רווח אמיתי.</p>':''}`;
+const mx=Math.max(S.good*1.7,(A.roas||0)*1.1),c=cls(A.roas),be=S.margin?100/S.margin:null;
+$('kRoas').innerHTML=`<div class="rh"><h3>החזר על הוצאות פרסום (ROAS)</h3><span class="chip ${c}">${clsT[c]}</span></div><div class="num">${x2(A.roas)}</div>${delta('roas')}<div class="scale"><i style="width:${S.weak/mx*100}%;background:#d9695f"></i><i style="width:${(S.good-S.weak)/mx*100}%;background:#dcae3e"></i><i style="flex:1;background:var(--mint)"></i>${A.roas!=null?`<b style="left:${A.roas/mx*100}%"></b>`:''}</div><div class="sl"><span style="left:${S.weak/mx*100}%">${S.weak}</span><span style="left:${S.good/mx*100}%">${S.good}</span></div>${be?`<p class="mut">נקודת איזון: ROAS ${x2(be)}</p>`:''}`;
+const ut=cur.days&&S.budget?A.spend/(S.budget*cur.days):null;
+$('kRest').innerHTML=`<div class="card"><h3>הוצאה על פרסום (Spend)</h3><div class="num">${money(A.spend)}</div>${delta('spend',0)}<p class="mut" style="margin-top:8px">${ut!=null?`${pc(ut)} מתקציב החשבון לתקופה (${money(S.budget)} ליום)`:'ניצול תקציב יוצג אחרי הגדרת תקציב יומי'}</p>${ut!=null?`<div class="bar"><i style="width:${Math.min(100,ut*100)}%;background:${ut>1.1?'var(--red)':'var(--gold)'}"></i></div>`:''}</div>
+<div class="card"><h3>רכישות (Purchases)</h3><div class="num">${int(A.pur)}</div>${delta('pur')}<p style="margin-top:8px">הזמנה ממוצעת (AOV): <b>${money(A.aov)}</b></p></div>
+<div class="card"><h3>עלות לרכישה (CPA)</h3><div class="num">${money(A.cpa,1)}</div>${delta('cpa',-1)}${A.leads>0?`<p style="margin-top:8px">עלות לליד (CPL): <b>${money(A.cpl,1)}</b> · ${int(A.leads)} לידים</p><p class="mut">CPL מחושב רק מקמפיינים שהביאו לידים.</p>`:''}</div>`}
+
+let hov=null;
+function trend(){const el=$('trend');if(!D.has.date){el.innerHTML='<p>הקובץ לא כולל פירוט יומי. ייצוא עם Breakdown לפי יום יציג כאן את המגמה.</p>';return}
+const by=new Map(group(cur.rows,r=>r.date).map(g=>[g.k,g.rs])),wk=cur.days>75,pts=[];for(let i=0;i<cur.days;i+=wk?7:1){let rs=[];for(let j=0;j<(wk?7:1);j++)rs.push(...(by.get(addD(cur.from,i+j))||[]));const e=addD(cur.from,Math.min(i+6,cur.days-1));pts.push({...agg(rs),d:addD(cur.from,i),t:wk?sd(addD(cur.from,i))+'–'+sd(e):sd(addD(cur.from,i))})}
+el.innerHTML=`<svg id="sv" height="360" tabindex="0" role="img" aria-label="גרף הכנסות, הוצאה ו-ROAS ${wk?'לפי שבוע':'לפי יום'}. חיצים ימינה ושמאלה מציגים ערכים."></svg><div class="lg" style="margin-top:8px"><span>ROAS ${wk?'שבועי':'יומי'}:</span><span><i style="background:#d9695f"></i>חלש, מתחת ל-${S.weak}</span><span><i style="background:#dcae3e"></i>תקין</span><span><i style="background:var(--mint)"></i>מצוין, מעל ${S.good}</span></div><p id="trT" style="margin-top:10px"></p><details><summary>הנתונים בטבלה</summary><div class="scroll" style="max-height:320px"><table><thead><tr><th>תאריך</th><th>הכנסות</th><th>הוצאה</th><th>ROAS</th><th>רכישות</th></tr></thead><tbody>${pts.map(p=>`<tr><td>${N(p.t)}</td><td class="v">${money(p.rev)}</td><td class="v">${money(p.spend)}</td><td class="v">${x2(p.roas)}</td><td class="v">${int(p.pur)}</td></tr>`).join('')}</tbody></table></div></details>`;
+const ok=pts.filter(p=>p.spend>0&&p.roas!=null),ws=ok.filter(p=>p.roas<S.weak),med=[...ok].sort((a,b)=>a.spend-b.spend)[ok.length>>1]?.spend,sc=ok.filter(p=>p.spend>=med&&p.roas>S.good),u=wk?'שבועות':'ימים';
+$('trT').innerHTML=ok.length>3?`<b>${sc.length}</b> ${u} עם הוצאה גבוהה ו-ROAS מצוין (פוטנציאל סקייל), <b>${ws.length}</b> ${u} עם ROAS חלש.`:'';
+hov=()=>drawT(pts);drawT(pts)}
+function drawT(p){const sv=$('sv');if(!sv)return;const W=sv.clientWidth;if(!W)return;const l=54,r=8,h=230,y0=14,n=p.length,bw=(W-l-r)/n,mx=Math.max(1,...p.map(d=>Math.max(d.rev||0,d.spend)));const pw=10**Math.floor(Math.log10(mx)),st=[.2,.25,.5,1,2,2.5].map(k=>k*pw).find(k=>mx/k<=4.5)||pw*2.5,top=Math.ceil(mx/st)*st,Y=v=>y0+h-v/top*h,X=i=>l+bw*(i+.5),b=Math.min(24,Math.max(1,bw-2));let s='';
+for(let v=0;v<=top+.01;v+=st)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e6e3"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${top>=1e4?nf(v/1e3,v%1e3?1:0)+'K':nf(v,st<1?1:0)}</text>`;
+const by=y0+h+34,bh=56,rm=Math.max(S.good*1.4,...p.map(d=>d.roas||0));
+p.forEach((d,i)=>{const H=d.spend/top*h,q=Math.min(4,H,b/2);s+=H>0?`<path d="M${X(i)-b/2},${y0+h}v${-(H-q)}q0,${-q} ${q},${-q}h${b-2*q}q${q},0 ${q},${q}v${H-q}z" fill="#b8860b"/>`:'';if(d.roas!=null){const z=Math.max(1,d.roas/rm*bh);s+=`<rect x="${X(i)-b/2}" y="${by+bh-z}" width="${b}" height="${z}" rx="1" fill="${{bad:'#d9695f',ok:'#dcae3e',good:'#0f9f78'}[cls(d.roas)]}"/>`}});
+if(D.has.rev){const L=p.map((d,i)=>`${X(i)},${Y(d.rev)}`).join(' ');s+=`<polyline points="${L}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><polyline points="${L}" fill="none" stroke="#0f9f78" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+(n<3?p.map((d,i)=>`<circle cx="${X(i)}" cy="${Y(d.rev)}" r="4" fill="#0f9f78"/>`).join(''):'')}
+s+=`<text x="${l-8}" y="${by+bh/2+4}" text-anchor="end">ROAS</text>`;const k=Math.max(1,Math.ceil(n/(W/70)));p.forEach((d,i)=>{if(i%k==0)s+=`<text x="${X(i)}" y="${by+bh+18}" text-anchor="middle">${sd(d.d)}</text>`});
+sv.innerHTML=s+`<line id="cx" y1="${y0}" y2="${by+bh}" stroke="#121614" visibility="hidden"/>`;let at=-1;
+const show=(i,cx,cy)=>{at=i=Math.max(0,Math.min(n-1,i));const d=p[i],c=$('cx');c.setAttribute('x1',X(i));c.setAttribute('x2',X(i));c.setAttribute('visibility','visible');const t=$('tip');t.innerHTML=`<b>${N(d.t)}</b><div><span>הכנסות</span><b>${money(d.rev)}</b></div><div><span>הוצאה</span><b>${money(d.spend)}</b></div><div><span>ROAS</span><b>${x2(d.roas)}</b></div><div><span>רכישות</span><b>${int(d.pur)}</b></div>`;t.hidden=false;const w=t.offsetWidth;t.style.left=(cx+w+20>innerWidth?Math.max(4,cx-w-14):cx+14)+'px';t.style.top=Math.max(4,cy-60)+'px'},hide=()=>{$('tip').hidden=true;$('cx')?.setAttribute('visibility','hidden')};
+sv.onpointermove=sv.onpointerdown=e=>show(Math.floor((e.clientX-sv.getBoundingClientRect().left-l)/bw),e.clientX,e.clientY);sv.onpointerleave=sv.onblur=hide;
+sv.onkeydown=e=>{const o={ArrowRight:1,ArrowLeft:-1}[e.key];if(o){e.preventDefault();const b=sv.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,at+o));show(i,b.left+X(i),b.top+90)}}}
+
+function goals(){const A=cur.A,row=(t,v,g,fm,note)=>{const p=g&&v!=null?v/g:null;return`<div><div class="rh"><h3>${t}</h3>${p!=null?`<span class="chip ${p>=1?'good':p>=.8?'ok':'bad'}">${pc(p)} מהיעד</span>`:''}</div>${p!=null?`<div class="bar" style="height:16px"><i style="width:${Math.min(100,p*100)}%;background:${p>=1?'var(--mint)':p>=.8?'#dcae3e':'#d9695f'}"></i></div><p><b>${fm(v)}</b> מתוך ${fm(g)}. ${p>=1?'היעד הושג.':`חסר ${fm(g-v)}.`}</p>`:''}<p class="mut">${note}</p></div>`};
+const g=S.revM&&cur.days?S.revM/30*cur.days:null;
+$('goals').innerHTML=row('יעד הכנסות',A.rev,g,money,!S.revM?'לא הוגדר יעד הכנסות. אפשר להגדיר ב״יעדים וספים״.':!cur.days?'נדרש פירוט יומי כדי להתאים את היעד לתקופה.':`יעד חודשי של ${money(S.revM)}, מותאם ל-${cur.days} ימים${f.camp||f.stat!==''?'. היעד הוא של כל החשבון, והביצוע לפי הסינון':''}.`)+row('יעד ROAS',A.roas,S.roasT,x2,S.roasT?'':'לא הוגדר יעד ROAS. אפשר להגדיר ב״יעדים וספים״.')}
+
+function shares(rows,kf,b,col){const A=cur.A;return group(rows,kf).filter(g=>g.spend>0).sort((a,b)=>(b.rev||0)-(a.rev||0)||b.spend-a.spend).map(g=>{const s=(v,t,c,n)=>`<div class="sh"><div class="bar" role="img" aria-label="${n} ${strip(pc(div(v,t)))}"><i style="width:${(div(v,t)||0)*100}%;background:${c}"></i></div><span>${pc(div(v,t))}</span></div>`;return`<div class="row"><div class="rh"><b>${esc(g.k)}</b><span class="mut">${money(g.rev)} · ${int(g.pur)} רכישות <span class="chip ${cls(g.roas)}">ROAS ${x2(g.roas)}</span></span></div>${s(g.rev,A.rev,'var(--mint)','חלק מההכנסות')}${s(g[b],A[b],col,b=='clicks'?'חלק מהקליקים':'חלק מההוצאה')}</div>`}).join('')}
+const plKey=r=>[D.has.plat&&platOf(r.plat),D.has.place&&placeOf(r.place)].filter(Boolean).join(' · ');
+function breaks(){const R=cur.rows;$('plat').innerHTML=(D.has.plat?shares(R,r=>platOf(r.plat),'clicks','var(--gray)'):'')+(D.has.place?`<h3 style="margin:20px 0 10px">לפי מיקום</h3>`+shares(R,plKey,'clicks','var(--gray)'):'')||'<p>הקובץ לא כולל פלטפורמה או מיקום. ייצוא עם Breakdown לפי Placement יציג אותם כאן.</p>';
+const g=group(R,r=>r.aud),t=g.filter(x=>x.k!='לא מסווג'),p=t.find(x=>x.k=='קהל קר'),r=t.find(x=>x.k=='רימרקטינג');
+$('aud').innerHTML=shares(R,r=>r.aud,'spend','var(--gold)')+(p&&r?`<p style="margin-top:14px">לקוח מקהל קר עולה ${money(p.cpa,1)} לרכישה, לעומת ${money(r.cpa,1)} ברימרקטינג.</p>`:'')+`<p class="mut" style="margin-top:8px">${D.demo?'':'הסיווג נקבע לפי עמודת הקהל, ואם אין כזו לפי מילים בשמות הקמפיינים וקבוצות המודעות. '}רימרקטינג נשען על תנועה שהקהל הקר יוצר, ולכן ה-ROAS שלו גבוה מטבעו.</p>`}
+
+function health(){const A=cur.A,fn=D.daily?'תדירות יומית ממוצעת (Frequency)':'תדירות (Frequency)',c=(t,v,k,up,ch)=>`<div class="card"><h3>${t}</h3><div class="num" style="font-size:28px">${v}</div>${delta(k,up)}${ch?`<p style="margin-top:8px">${ch}</p>`:''}</div>`;
+$('health').innerHTML=c('עלות לאלף חשיפות (CPM)',money(A.cpm,1),'cpm',-1)+c('שיעור הקלקה (CTR)',pc(A.ctr,2),'ctr',1,A.ctr==null?'':A.ctr*100<S.ctr?'<span class="chip bad">מתחת לסף</span>':'<span class="chip good">מעל הסף</span>')+c('עלות לקליק (CPC)',money(A.cpc,2),'cpc',-1)+c(fn,x2(A.freq),'freq',0,A.freq==null?'':A.freq>=S.freq?'<span class="chip bad">התראת שחיקה</span>':(n=>n?`<span class="chip ok">${n} קבוצות מעל הסף</span>`:'<span class="chip good">מתחת לסף</span>')(cur.adset.filter(e=>e.on&&e.freq>=S.freq).length));
+const st=[['קליקים על קישור','clicks'],['צפיות בדף נחיתה','lpv'],['הוספות לסל','atc'],...(D.has.ic?[['התחלות תשלום','ic']]:[]),['רכישות','pur']].filter(s=>D.has[s[1]]),b={lpv:BM.lpv,atc:BM.atc},mx=Math.max(1,...st.map(s=>A[s[1]]));let h=`<div class="hd"><h3>מחשיפה לרכישה</h3><span class="mut">רוחב הפסים יחסי לקליקים</span></div><p>${int(A.imp)} חשיפות, מתוכן ${pc(A.ctr,2)} הפכו לקליק על קישור.</p><div style="margin-top:14px">`;
+st.forEach(([t,k],i)=>{if(i){const pr=st[i-1][1],v=div(A[k],A[pr]),bad=b[k]&&pr==(k=='lpv'?'clicks':'lpv')&&v!=null&&v<b[k];h+=`<div class="st">${pc(v,1)} ממשיכים ${v>1?'<span class="chip bad">מעל 100%: חשד לתקלת מדידה</span>':bad?`<span class="chip bad">נמוך מ-${b[k]*100}%</span>`:''}</div>`}h+=`<div class="fs"><span>${t}</span><div class="bar"><i style="width:${A[k]/mx*100}%;background:${k=='pur'?'var(--mint)':'#38413d'}"></i></div><b>${int(A[k])}</b></div>`});
+$('funnel').innerHTML=h+`</div>${A.r3!=null?`<p style="margin-top:14px">מהוספה לסל לרכישה: <b>${pc(A.r3,1)}</b> ${A.r3<BM.buy?`<span class="chip bad">נמוך מ-${BM.buy*100}%</span>`:''}</p>`:''}${st.length<4?'<p class="mut">חלק משלבי המשפך חסרים בקובץ. אפשר להוסיף אותם בהתאמת העמודות ב-Ads Manager.</p>':''}`}
+
+function insights(){const A=cur.A,o=[[],[],[],[]],add=(s,p,t,e,a,chk)=>o[s].push({p,t,e,a,chk}),q=n=>'״'+esc(n)+'״',list=(a,n=3)=>a.slice(0,n).map(e=>q(e.name)).join(', ')+(a.length>n?` ועוד ${a.length-n}`:''),sum=(a,k)=>a.reduce((x,e)=>x+(e[k]||0),0);
+const C=cur.camp,G=cur.adset,Ad=cur.ad.length?cur.ad:[],on=G.filter(e=>e.on);
+/* 1 structure */
+const wr=C.filter(e=>e.on&&/traffic|engage|aware|reach|video|link.?click|תנועה|מעורבות|מודעות|חשיפה/i.test(e.obj||'')&&e.spend>0);
+if(wr.length){const s=sum(wr,'spend'),r=div(sum(wr,'rev'),s);add(0,s/A.spend>.08?1:2,`להעביר את ${list(wr)} למטרת מכירות`,`${money(s)} (${pc(s/A.spend)} מההוצאה) בקמפיינים שלא מוגדרים למכירות${r!=null?`, עם ROAS ${x2(r)}`:''}.`,'Meta מביאה את הפעולה שמבקשים ממנה. כשהמטרה היא תנועה, היא מביאה מקליקים ולא קונים. להקים קמפיין Sales עם אופטימיזציה ל-Purchase.')}
+else if(!D.has.obj)add(0,2,'לוודא שהמטרה היא מכירות','מטרת הקמפיין לא מופיעה בקובץ.','בכל קמפיין פעיל לבדוק: Objective = Sales, ואופטימיזציה לאירוע Purchase.',1);
+const st=C.filter(e=>e.tag=='stop'&&!wr.includes(e));if(st.length)add(0,1,`לעצור או לבנות מחדש: ${list(st)}`,`${money(sum(st,'spend'))} הוצאה, ROAS ${x2(div(sum(st,'rev'),sum(st,'spend')))}, מתחת לסף ${S.weak}.`,'להעביר את התקציב לקמפיינים החזקים. אם זה קמפיין חדש, להשלים קודם 7 ימים.');
+const sc=C.filter(e=>e.tag=='scale');if(sc.length){const c=sc.filter(e=>e.aud!='רימרקטינג');add(0,c.length?1:2,`להגדיל תקציב: ${list(c.length?c:sc)}`,(c.length?c:sc).slice(0,3).map(e=>`${q(e.name)}: ROAS ${x2(e.roas)}, ${int(e.pur)} רכישות`).join(' · ')+'.',c.length?'להעלות 15%–20% בכל פעם, להמתין 3–4 ימים, ולהמשיך כל עוד ה-ROAS מעל הסף.':'זה קהל רימרקטינג מוגבל בגודלו. להגדיל בזהירות ולעקוב אחרי התדירות.')}
+if(on.length>=2&&cur.days>=7&&A.pur!=null){const lo=on.filter(e=>e.pur/cur.days*7<50);if(lo.length>=2)add(0,lo.length>=6?1:2,`לבדוק איחוד קבוצות מודעות`,`${lo.length} מתוך ${on.length} קבוצות פעילות מביאות פחות מ-50 רכישות בשבוע, בממוצע ${N(nf(sum(lo,'pur')/lo.length/cur.days*7,1))} לקבוצה.`,'סביב 50 המרות בשבוע לקבוצה עוזרות לצאת משלב הלמידה. לאחד קהלים קרים דומים לקבוצה אחת רחבה, ולהשאיר רימרקטינג בנפרד.')}
+const tp=[...C].sort((a,b)=>b.spend-a.spend)[0];if(C.length>1&&tp.spend/A.spend>.6)add(0,3,`תלות גבוהה בקמפיין אחד`,`${q(tp.name)} מרכז ${pc(tp.spend/A.spend)} מההוצאה.`,'לבדוק במקביל קהל או קריאייטיב נוסף, כדי ששחיקה בקמפיין אחד לא תפגע בכל המכירות.');
+if(S.budget&&cur.days&&!f.camp&&f.stat===''){const u=A.spend/S.budget/cur.days;if(u<.85)add(0,2,'התקציב לא מנוצל במלואו',`נוצלו ${pc(u)} מהתקציב.`,'לבדוק מגבלות עלות, קהלים קטנים מדי ומודעות שנדחו.')}
+const ld=C.filter(e=>e.tag=='lead'&&e.leads>0);if(ld.length)add(0,3,`למדוד לפי לידים: ${list(ld)}`,ld.slice(0,3).map(e=>`${q(e.name)}: ${int(e.leads)} לידים, CPL ${money(e.cpl,1)}`).join(' · ')+'.','ההוצאה הזו מורידה את ה-ROAS הכולל. לבדוק כמה מהלידים הפכו ללקוחות לפני שמחליטים אם להמשיך.');
+add(0,A.pur===0&&A.spend>0?1:3,'לבדוק הרשאות, פיקסל וחסימות','מידע זה לא נכלל בייצוא.','ב-Business Settings: הפיקסל משויך לחשבון המודעות, הדומיין מאומת, ואין הגבלות ב-Account Quality.',1);
+/* 2 audience */
+if(D.has.plat||D.has.place){const p=group(cur.rows,plKey).filter(e=>e.spend>=A.spend*.05),b=p.filter(e=>e.pur>=5&&e.roas!=null).sort((a,b)=>b.roas-a.roas)[0],w=p.filter(e=>e.roas!=null&&e.spend>=2*(A.cpa||1e9)).sort((a,b)=>a.roas-b.roas)[0];
+if(b&&b.roas>A.roas*1.05)add(1,2,`${esc(b.k)} הוא המיקום הרווחי ביותר`,`ROAS ${x2(b.roas)} לעומת ממוצע ${x2(A.roas)}, עם ${pc(div(b.rev,A.rev))} מההכנסות.`,'להפיק קריאייטיב ייעודי למיקום הזה לפני שמוסיפים קהלים.');
+if(w&&w!==b&&w.roas<S.weak){const cs=div(w.clicks,A.clicks),rs=div(w.rev,A.rev);add(1,w.spend/A.spend>.12?1:2,`${esc(w.k)} מביא קליקים ופחות מכירות`,`${cs!=null?`${pc(cs)} מהקליקים אבל `:''}${pc(rs)} מההכנסות, ROAS ${x2(w.roas)}.`,'לבדוק קודם אם הקריאייטיב מותאם למיקום. אם כן והתוצאה חוזרת, להחריג אותו.')}}
+else add(1,2,'חסר פירוט לפי מיקום','בקובץ אין פלטפורמה או מיקום.','לייצא שוב עם Breakdown לפי Placement.',1);
+const au=group(cur.rows,r=>r.aud),pr=au.find(e=>e.k=='קהל קר'),re=au.find(e=>e.k=='רימרקטינג');
+if(pr&&re){const sh=re.spend/A.spend;if(sh>.3)add(1,1,'להעביר תקציב מרימרקטינג לקהל קר',`רימרקטינג מקבל ${pc(sh)} מההוצאה.`,'להוריד אותו לכ-15%–25% ולהזרים את ההפרש לקהל רחב או דומה, שממלא את המאגר.');
+else add(1,3,'החלוקה בין קהל קר לרימרקטינג סבירה',`רימרקטינג: ${pc(sh)} מההוצאה, ROAS ${x2(re.roas)}. קהל קר: ROAS ${x2(pr.roas)}.`,pr.roas>=S.weak?'את התקציב הנוסף להפנות לקהל הקר. להחריג ממנו רוכשים ומבקרים אחרונים.':'הקהל הקר מתחת לסף הכדאיות. לשפר בו קריאייטיב והצעה לפני שמגדילים תקציב.')}
+else add(1,2,pr||re?`כל ההוצאה המסווגת היא ב${pr?'קהל קר':'רימרקטינג'}`:'לא ניתן להבחין בין קהל קר לרימרקטינג','הסיווג נעשה לפי שמות הקמפיינים וקבוצות המודעות.',pr?'לבדוק אם קיים רימרקטינג למבקרים ולנוטשי סל, ואם לא להקים אחד קטן.':re?'להוסיף קהל קר, אחרת מאגר הרימרקטינג ילך ויתרוקן.':'להוסיף לשמות ״קהל קר״ או ״רימרקטינג״.',!pr&&!re);
+const hf=on.filter(e=>e.freq>=S.freq).sort((a,b)=>b.freq-a.freq);if(hf.length)add(1,1,`תדירות גבוהה: ${list(hf)}`,hf.slice(0,3).map(e=>`${q(e.name)}: ${x2(e.freq)}${e.drop!=null&&e.drop<0?`, CTR ירד ב-${pc(-e.drop)} בין מחצית התקופה הראשונה לשנייה`:''}`).join(' · ')+`. סף: ${S.freq}.`,'להרחיב את חלון הקהל, להחריג רוכשים אחרונים ולהחליף קריאייטיב. לא להגדיל תקציב עד שהתדירות יורדת.');
+/* 3 creative */
+if(A.ctr!=null&&A.ctr*100<S.ctr)add(2,1,'שיעור ההקלקה נמוך בכל החשבון',`CTR ${pc(A.ctr,2)}, מתחת לסף ${S.ctr}%.`,'לבדוק 3–4 פתיחים שונים: בעיה, תוצאה, תהליך ועדות לקוח. להציג את המוצר ב-3 השניות הראשונות.');
+const aa=Ad.filter(e=>e.on&&e.spend>=A.spend*.03),win=aa.filter(e=>e.pur>=5&&e.roas>=S.weak).sort((a,b)=>b.rev-a.rev)[0];
+if(win)add(2,2,`לשכפל את מה שעובד: ${q(win.name)}`,`${money(win.rev)} הכנסות, ROAS ${x2(win.roas)}, CTR ${pc(win.ctr,2)}.`,'להפיק 3 גרסאות: פתיח אחר, אורך אחר ו-CTA אחר. לשנות רכיב אחד בכל גרסה, ולהתאים גרסת 9:16 לרילס ולסטוריז.');
+const lc=aa.filter(e=>e.ctr!=null&&e.ctr<A.ctr*.8&&e.imp>=3000).sort((a,b)=>b.spend-a.spend);if(lc.length)add(2,2,`לרענן פתיח וויז׳ואל: ${list(lc)}`,lc.slice(0,3).map(e=>`${q(e.name)}: CTR ${pc(e.ctr,2)}`).join(' · ')+`, לעומת ממוצע ${pc(A.ctr,2)}.`,'לכתוב תועלת אחת ברורה בשורה הראשונה ועל הוויז׳ואל, ולהוסיף CTA ישיר.');
+const gp=aa.filter(e=>e.r1!=null&&e.clicks>=100&&e.r1<BM.lpv).sort((a,b)=>a.r1-b.r1);if(gp.length)add(2,1,`קליקים שלא מגיעים לדף: ${list(gp)}`,gp.slice(0,3).map(e=>`${q(e.name)}: ${pc(e.r1)} מהקליקים מגיעים לדף`).join(' · ')+'.',A.r1>=BM.lpv?'בשאר החשבון הדף נטען כרגיל, ולכן סביר שמדובר בקליקים לא איכותיים. להבהיר במודעה מה מוכרים ובאיזה מחיר.':'הפער רוחבי, ולכן להתחיל ממהירות הדף ומהפיקסל.');
+const cv=aa.filter(e=>e.cvr!=null&&e.lpv>=100&&e.ctr>=A.ctr&&e.cvr<A.cvr*.5&&!gp.includes(e));if(cv.length)add(2,2,`הבטחה שלא ממשיכה בדף: ${list(cv)}`,cv.slice(0,3).map(e=>`${q(e.name)}: CTR ${pc(e.ctr,2)}, אבל רק ${pc(e.cvr,1)} מהמבקרים קונים`).join(' · ')+'.','ליישר מוצר, מחיר והצעה בין המודעה לדף.');
+add(2,3,'לעבור על הקריאייטיב עצמו','הייצוא לא כולל תמונות, סרטונים או טקסטים.','לבדוק בכל מודעה: פתיח, הצעת ערך אחת, הוכחה חברתית ו-CTA ברור.',1);
+/* 4 landing + measurement */
+let V=['','לא ניתן להכריע','חסרות עמודות משפך או שאין מספיק תנועה כדי להבדיל בין בעיית המרה לתקלת מדידה.'];const bad=[];
+if(D.has.rev&&A.pur>0&&!A.rev)bad.push('נרשמו רכישות בלי ערך כספי');if(A.lpv!=null&&A.clicks>=50&&A.lpv>A.clicks*1.05)bad.push('יש יותר צפיות בדף מקליקים');if(A.atc!=null&&A.pur>=5&&A.pur>A.atc)bad.push('יש יותר רכישות מהוספות לסל');if(A.lpv===0&&A.clicks>=50)bad.push('יש קליקים אבל אין אף צפייה בדף');
+if(D.has.date&&D.has.lpv&&A.lpv>0){const z=group(cur.rows,r=>r.date).filter(g=>g.clicks>=20&&!g.lpv);if(z.length)bad.push(`ב-${z.length} ימים היו קליקים ואף צפייה בדף לא נרשמה`)}
+if(A.pur===0&&A.atc>=20)bad.push('יש הוספות לסל ואף רכישה לא נרשמה');
+const slow=A.r1!=null&&A.clicks>=100&&A.r1<BM.lpv,la=A.r2!=null&&A.lpv>=100&&A.r2<BM.atc,lb=A.r3!=null&&A.atc>=20&&A.r3<BM.buy;
+if(bad.length){V=['bad','חשד לתקלת מדידה',bad.join('; ')+'. לתקן את המעקב לפני שמסיקים מסקנות על הדף או עוצרים קמפיינים.'];add(3,1,'לתקן את המדידה לפני הכול',bad.join('; ')+'.','ב-Events Manager לבדוק ב-Test Events את PageView, ‏AddToCart ו-Purchase, כולל value ו-currency, ולוודא ש-event_id זהה בפיקסל וב-CAPI.')}
+else if(slow||la||lb)V=['ok','נראה כמו בעיית המרה, לא תקלת מדידה','הנתונים בין שלבי המשפך עקביים, אבל יש שלב שבו השיעור נמוך מהסף. עדיין כדאי להשוות מול ההזמנות בחנות.'];
+else if(A.lpv>=100&&A.atc>=20&&A.pur!=null)V=['good','לא נמצאה תקלת מדידה או חסם המרה חריג','השלבים עקביים ומעל ספי הבדיקה. אימות סופי דורש השוואה מול ההזמנות בחנות.'];
+if(slow)add(3,1,'מבקרים הולכים לאיבוד לפני שהדף נטען',`רק ${pc(A.r1)} מהקליקים הופכים לצפייה בדף, מתחת ל-${BM.lpv*100}%.`,'למדוד את הדף במובייל ב-PageSpeed Insights, לדחוס תמונות ולהסיר סקריפטים מיותרים. לבדוק גם שהפיקסל נטען מוקדם ולא נחסם בחלון הסכמה.');
+if(la)add(3,1,'הדף לא משכנע להוסיף לסל',`${pc(A.r2,1)} מהמבקרים מוסיפים לסל, מתחת ל-${BM.atc*100}%.`,'להציג במסך הראשון במובייל: אותו מוצר ואותה הצעה מהמודעה, מחיר, עלות וזמן משלוח, ביקורות וכפתור קנייה.');
+if(lb)add(3,1,'נטישה גבוהה בין הסל לרכישה',`${pc(A.r3,1)} מהמוסיפים לסל משלימים רכישה, מתחת ל-${BM.buy*100}%.`,'להציג את עלות המשלוח לפני הקופה, לאפשר קנייה כאורח, לצמצם שדות ולהוסיף Bit, ‏Apple Pay או Google Pay.');
+if(!la&&!lb&&!bad.length&&A.r2!=null&&A.r3!=null)add(3,2,'הדף והקופה מעל ספי הבדיקה',`${pc(A.r2,1)} מהמבקרים מוסיפים לסל, ו-${pc(A.r3,1)} מהם משלימים רכישה.`,`${A.ic!=null&&A.atc>0?`בין הסל לתחילת התשלום ממשיכים ${pc(div(A.ic,A.atc))}, ומשם לרכישה ${pc(div(A.pur,A.ic))}. `:''}לשיפור נוסף: מייל או הודעה לנוטשי סל, והצגת סף למשלוח חינם כדי להעלות את ההזמנה הממוצעת.`);
+if(!D.has.lpv||!D.has.atc)add(3,2,'חסרים שלבים במשפך','בקובץ חסרות צפיות בדף נחיתה או הוספות לסל.','להוסיף את העמודות ב-Ads Manager ולייצא שוב. בלעדיהן אי אפשר לדעת איפה הקונים נושרים.',1);
+add(3,2,'להשוות מול ההזמנות בחנות',`Meta מדווחת על ${int(A.pur)} רכישות בתקופה.`,'להשוות למספר ההזמנות באתר באותם ימים. פער גדול מצביע על אירועים כפולים, אירועים חסרים או חלון ייחוס שונה.',1);
+o.forEach(a=>a.sort((a,b)=>a.p-b.p));return{o,V}}
+const CAT=['סוג הקמפיין והמבנה','הקהל והמיקוד','המודעה עצמה','דף הנחיתה ותהליך הרכישה'],PR={1:['עדיפות גבוהה','bad'],2:['עדיפות בינונית','ok'],3:['עדיפות נמוכה','']};
+function recs(){const{o,V}=insights(),A=cur.A;$('recNote').innerHTML=(D.demo?'<b>מחושב מנתוני ההדגמה.</b> ':'')+'מתעדכן לפי הסינון.'+(A.pur!=null&&A.pur<20?` <b>זהירות: רק ${int(A.pur)} רכישות בתקופה, ולכן המסקנות ראשוניות.</b>`:'');
+$('verdict').innerHTML=`<div class="verdict ${V[0]||''}" ${V[0]?'':'style="background:#e9edea"'}><h3>${V[1]}</h3><p>${V[2]}</p></div>`;
+$('recs').innerHTML=o.map((a,i)=>`<div class="card"><h3 style="font-size:20px;margin-bottom:12px">${CAT[i]}</h3>${a.map(x=>`<div class="it"><span class="chip ${PR[x.p][1]}">${PR[x.p][0]}</span>${x.chk?' <span class="chip">לבדיקה ידנית</span>':''}<b class="t">${x.t}</b><p class="mut">${x.e}</p><p>${x.a}</p></div>`).join('')}</div>`).join('');
+$('bCopy').onclick=async()=>{const t=(D.demo?'(נתוני הדגמה)\n':'')+'חיבורים ביצר – מסקנות Meta Ads\n'+$('period').textContent+'\n\n'+V[1]+': '+strip(V[2])+'\n'+o.map((a,i)=>'\n'+CAT[i]+'\n'+a.map(x=>`- [${PR[x.p][0]}] ${strip(x.t)}. ${strip(x.e)} ${strip(x.a)}`).join('\n')).join('\n');let m='הועתק';try{await navigator.clipboard.writeText(t)}catch{m='ההעתקה נחסמה בדפדפן'}$('bCopy').textContent=m;setTimeout(()=>$('bCopy').textContent='העתקת המסקנות',2000)}}
+
+const COL=[['name','שם'],['on','סטטוס'],['tag','תגית'],['spend','הוצאה'],['rev','הכנסות'],['roas','ROAS'],['pur','רכישות'],['cpa','CPA'],['ctr','CTR'],['freq','תדירות']];
+function tview(){const a=cur[T.l].filter(e=>(!T.q||(e.name+' '+e.par).toLowerCase().includes(T.q.toLowerCase()))&&(!T.tag||e.tag==T.tag)),k=T.sort;return a.sort((a,b)=>{const x=a[k],y=b[k];if(x==null||y==null)return(x==null)-(y==null);return(typeof x=='string'?x.localeCompare(y,'he'):x-y)*T.dir})}
+const cells=e=>[`${esc(e.name)}${e.par?`<small>${esc(e.par)}</small>`:''}`,D.has.status?(e.on?'פעיל':'כבוי'):'—',`<span class="chip ${TAG[e.tag][1]}">${TAG[e.tag][0]}</span>`,money(e.spend),money(e.rev),`<span class="chip ${cls(e.roas)}">${x2(e.roas)}</span>`,int(e.pur),money(e.cpa,1),pc(e.ctr,2),x2(e.freq)];
+function table(){if(!D.has[T.l])T.l=['camp','adset','ad'].find(l=>D.has[l]);for(const b of $('tabs').children){b.disabled=!D.has[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l==T.l)}
+$('tSort').value=T.sort+T.dir;if($('tSort').selectedIndex<0){$('tSort').value=''}
+$('tbl').tHead.innerHTML='<tr>'+COL.map(([k,t])=>`<th aria-sort="${T.sort==k?(T.dir<0?'descending':'ascending'):'none'}"><button data-k="${k}">${t}${T.sort==k?(T.dir<0?' ↓':' ↑'):''}</button></th>`).join('')+'</tr>';
+const v=tview(),s=T.all?v:v.slice(0,50);$('tbl').tBodies[0].innerHTML=s.map(e=>'<tr>'+cells(e).map((c,i)=>`<td${i>2?' class="v"':''}>${c}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="10">אין שורות שמתאימות לחיפוש.</td></tr>`;$('more').hidden=s.length==v.length;
+$('rules').innerHTML=`<p>לסקייל: ROAS מעל ${S.good}, לפחות 5 רכישות ובלי סימני שחיקה.</p><p>לעקוב / שחיקה: תדירות ${S.freq} ומעלה, או ירידה של 20% ויותר ב-CTR בין מחצית התקופה הראשונה לשנייה.</p><p>לעצור / שורף תקציב: ROAS מתחת ל-${S.weak}, אחרי הוצאה של לפחות פי 2 מה-CPA הממוצע.</p><p>לידים: קמפיין במטרת לידים לא נשפט לפי ROAS.</p><p>${D.daily?'התדירות מחושבת לכל יום בנפרד, כי תפוצה יומית לא ניתנת לסיכום. לכן היא נמוכה מהתדירות התקופתית ב-Ads Manager, וגם הסף נמוך יותר (ברירת מחדל 1.6).':'התדירות מחושבת כחשיפות חלקי תפוצה. כשיש פירוט לפי מיקום היא נמוכה במעט מהמספר ב-Ads Manager.'}</p><p>ספי המשפך (${BM.lpv*100}% הגעה לדף, ${BM.atc*100}% הוספה לסל, ${BM.buy*100}% השלמת רכישה) הם כללי אצבע ולא נתון של החשבון.</p>`}
+
+function render(){select();const e=!cur.rows.length;$('empty').hidden=!e;$('body').hidden=e;$('demo').hidden=!D.demo;$('real').hidden=!!D.demo;if(!D.demo)$('src').textContent=`מקור: ${D.name} · ${D.rows.length} שורות`+(D.unsaved?' · הקובץ גדול מכדי להישמר בדפדפן ויהיה צורך לטעון אותו שוב':'');
+$('period').textContent=cur.from?`${sd(cur.from)} עד ${sd(cur.to)}.${cur.to.slice(0,4)}`:D.per||'ללא פירוט תאריכים';document.querySelectorAll('.cu').forEach(x=>x.hidden=f.range!='custom');$('fRange').disabled=!D.has.date;if(e)return;kpis();trend();goals();recs();breaks();health();table()}
+function ctl(){const c=[...new Set(D.rows.map(r=>r.camp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));if(!c.includes(f.camp))f.camp='';$('fCamp').innerHTML='<option value="">כל הקמפיינים</option>'+c.map(n=>`<option>${esc(n)}</option>`).join('');[...$('fCamp').options].forEach((o,i)=>{if(i)o.value=c[i-1]});$('fCamp').value=f.camp;$('fRange').value=f.range;$('fStat').value=f.stat;$('fStat').disabled=!D.has.status;$('fFrom').value=f.from;$('fTo').value=f.to}
+const go=()=>{T.all=0;render()};
+$('fRange').onchange=e=>{f.range=e.target.value;if(f.range=='custom'&&!f.from){f.from=cur.from;f.to=cur.to;ctl()}go()};$('fFrom').onchange=e=>{f.from=e.target.value;go()};$('fTo').onchange=e=>{f.to=e.target.value;go()};$('fCamp').onchange=e=>{f.camp=e.target.value;go()};$('fStat').onchange=e=>{f.stat=e.target.value;go()};
+$('bReset').onclick=()=>{f={range:'30',from:'',to:'',camp:'',stat:''};ctl();go()};
+$('tabs').onclick=e=>{const l=e.target.dataset.l;if(l){T.l=l;T.all=0;table()}};$('q').oninput=e=>{T.q=e.target.value;table()};$('tTag').innerHTML+=Object.entries(TAG).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('tTag').onchange=e=>{T.tag=e.target.value;table()};
+$('tSort').innerHTML=[['roas-1','ROAS מהגבוה'],['roas1','ROAS מהנמוך'],['rev-1','הכנסות מהגבוה'],['spend-1','הוצאה מהגבוהה'],['cpa1','CPA מהנמוך'],['cpa-1','CPA מהגבוה']].map(([v,t])=>`<option value="${v}">מיון: ${t}</option>`).join('');$('tSort').onchange=e=>{const m=e.target.value.match(/^([a-z]+)(-?1)$/);T.sort=m[1];T.dir=+m[2];table()};
+$('tbl').tHead.onclick=e=>{const k=e.target.dataset.k;if(k){T.dir=T.sort==k?-T.dir:k=='name'?1:-1;T.sort=k;table();$('tbl').tHead.querySelector(`[data-k=${k}]`).focus()}};$('more').onclick=()=>{T.all=1;table()};
+addEventListener('claude:export',e=>e.detail.setRows('#tbl',tview().map(r=>Object.fromEntries(cells(r).map((c,i)=>[COL[i][1],strip(c.replace('<small>',' · '))])))));
+
+/* ---- settings ---- */
+const SK=Object.keys(BASE);document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('bSet').onclick=()=>{for(const k of SK)$('s_'+k).value=S[k]??'';$('sErr').textContent='';$('dSet').showModal()};
+$('sF').onsubmit=e=>{e.preventDefault();const n={};for(const k of SK){const v=$('s_'+k).value;n[k]=v===''||+v===0&&BASE[k]==null?null:+v}if(n.weak>=n.good){$('sErr').textContent='סף ה-ROAS החלש צריך להיות נמוך מהסף המצוין.';return}S=n;if(!D.demo)LS.set('set',S);$('dSet').close();render()};
+
+/* ---- import ---- */
+let raw=null,rawName='';
+function csv(t){t=t.replace(/^\ufeff/,'');const h=t.slice(0,(t.indexOf('\n')+1)||undefined),sep=['\t',';',','].sort((a,b)=>h.split(b).length-h.split(a).length)[0],out=[];let r=[],c='',q=0;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=0}else c+=ch}else if(ch=='"'&&!c)q=1;else if(ch==sep){r.push(c);c=''}else if(ch=='\n'){r.push(c.replace(/\r$/,''));out.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c.replace(/\r$/,''));out.push(r)}return out}
+const num=v=>{if(typeof v=='number')return v;let s=String(v??'').replace(/[^\d.,-]/g,'');if(/,\d{1,2}$/.test(s)&&!/\.\d/.test(s))s=s.replace(/,(\d{1,2})$/,'.$1');const n=parseFloat(s.replace(/,/g,''));return isFinite(n)?n:0};
+const toD=v=>{if(v instanceof Date)return iso(new Date(v.getTime()+432e5));const s=String(v??'').trim();let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,0)}-${m[3].padStart(2,0)}`;m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);return m&&+m[2]<=12?`${m[3]}-${m[2].padStart(2,0)}-${m[1].padStart(2,0)}`:''};
+const find=(H,ps)=>{for(const p of ps){const i=H.findIndex(h=>p.test(h));if(i>=0)return i}return-1};
+function take(rows,name){$('iErr').textContent='';$('map').hidden=true;$('bLoad').disabled=true;raw=null;rows=rows.filter(r=>r&&r.some(c=>c!==''&&c!=null));
+let hi=-1,best=0;rows.slice(0,15).forEach((r,i)=>{const H=Array.from(r,norm),n=F.filter(x=>find(H,x[2])>=0).length;if(n>best){best=n;hi=i}});if(hi<0||rows.length<=hi+1){$('iErr').textContent='לא נמצאו כותרות מוכרות עם שורות נתונים מתחתיהן. צריך לכלול את שורת הכותרות של Ads Manager.';return}
+const head=Array.from(rows[hi],c=>String(c??'')),H=head.map(norm);raw={head,H,body:rows.slice(hi+1)};rawName=name;
+const pick=F.map(x=>find(H,x[2])),si=find(H,[/^reporting starts$/,/^(תחילת (ה?דיווח|ה?דוח)|ה?דיווח מתחיל)/]);if(pick[0]<0&&si>=0&&new Set(raw.body.map(r=>toD(r[si]))).size>1)pick[0]=si;
+$('mapF').innerHTML=F.map(([k,t],i)=>`<label>${t}${k=='spend'?' (חובה)':''}<select id="m_${k}"><option value="-1">לא קיים בקובץ</option>${head.map((h,j)=>`<option value="${j}"${pick[i]==j?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
+$('mapN').textContent=`נמצאו ${raw.body.length} שורות, וזוהו ${pick.filter(p=>p>=0).length} מתוך ${F.length} שדות. כדאי לעבור על ההתאמה, בעיקר על ההוצאה, הרכישות וערך הרכישות.`;$('map').hidden=false;$('bLoad').disabled=false}
+function lib(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}
+$('bImp').onclick=()=>{$('iErr').textContent='';$('dImp').showModal()};
+$('file').onchange=async e=>{const x=e.target.files[0];if(!x)return;$('iErr').textContent='קורא את הקובץ…';try{const b=await x.arrayBuffer(),u=new Uint8Array(b);if(/\.xlsx?$/i.test(x.name)){await lib();const w=XLSX.read(b,{cellDates:true});let bst=[];for(const n of w.SheetNames){const r=XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''});if(r.length>bst.length)bst=r}take(bst,x.name)}else take(csv(new TextDecoder(u[0]==255&&u[1]==254?'utf-16le':'utf-8').decode(b)),x.name)}catch(er){$('iErr').textContent='לא ניתן לקרוא את הקובץ. כדאי לייצא אותו כ-CSV ולנסות שוב.'}e.target.value=''};
+$('bPaste').onclick=()=>take(csv($('paste').value),'טבלה שהודבקה');
+$('bLoad').onclick=()=>{const m=Object.fromEntries(F.map(([k])=>[k,+$('m_'+k).value])),h=k=>m[k]>=0;if(!h('spend')){$('iErr').textContent='צריך לבחור עמודת הוצאה.';return}const nm=['camp','adset','ad'].filter(h);if(!nm.length){$('iErr').textContent='צריך לבחור לפחות עמודת שם אחת: קמפיין, קבוצת מודעות או מודעה.';return}
+const g=(r,k)=>h(k)?String(r[m[k]]??'').trim():'',rows=[];let sk=0;
+for(const r of raw.body){if(!nm.every(k=>g(r,k))||nm.some(k=>/^(total|סה.כ|results from|תוצאות מ)/i.test(g(r,k)))||h('date')&&!toD(r[m.date])){sk++;continue}
+const o={date:h('date')?toD(r[m.date]):'',camp:g(r,'camp'),adset:g(r,'adset'),ad:g(r,'ad'),obj:g(r,'obj'),plat:g(r,'plat'),place:g(r,'place')};for(const k of M)o[k]=h(k)?num(r[m[k]]):0;if(!h('rev')&&h('roasv'))o.rev=num(r[m.roasv])*o.spend;if(!h('reach')&&h('freqv')){const q=num(r[m.freqv]);o.reach=q?o.imp/q:0}
+const st=norm(g(r,'status'));o.on=!h('status')||(/active|פעיל|learning|למידה/.test(st)&&!/inactive|לא פעיל|not/.test(st))?1:0;o.aud=audOf(g(r,'aud')+' '+o.camp+' '+o.adset);rows.push(o)}
+if(!rows.length){$('iErr').textContent='לא נשארו שורות תקינות אחרי הקריאה. כדאי לבדוק את עמודות השם והתאריך.';return}
+const has={};for(const k of[...M,'date','camp','adset','ad','status','obj','plat','place','aud'])has[k]=h(k)?1:0;if(h('roasv'))has.rev=1;if(h('freqv')&&h('imp'))has.reach=1;
+const sh=raw.head[m.spend],cu=(sh.match(/\(([A-Z]{3})\)/)||[])[1]||(/\$/.test(sh)?'USD':/€/.test(sh)?'EUR':'ILS'),si=find(raw.H,[/^reporting starts$/]),ei=find(raw.H,[/^reporting ends$/]),lr=raw.body.at(-1);
+D={rows,has,cur:cu,daily:h('date')?1:0,name:rawName+(sk?` (${sk} שורות סיכום או שורות חסרות לא נכללו)`:''),per:si>=0&&ei>=0?toD(lr[si])+' עד '+toD(lr[ei]):''};S={...BASE,freq:D.daily?1.6:3,...LS.get('set')};if(!LS.set('data',D)){LS.del('data');D.unsaved=1}
+f={range:h('date')?'30':'all',from:'',to:'',camp:'',stat:''};T={...T,l:nm[0],q:'',tag:'',all:0};$('q').value='';$('tTag').value='';$('dImp').close();ctl();render();scrollTo(0,0)};
+$('bDemo').onclick=()=>{LS.del('data');D=demo();S={...DEMO_S};f={range:'30',from:'',to:'',camp:'',stat:''};ctl();render()};
+const ro=new ResizeObserver(()=>hov&&hov());ro.observe($('trend'));
+const boot=d=>{if(d?.f){f=d.f;T={...T,...d.T};$('q').value=T.q;$('tTag').value=T.tag}ctl();render()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({f,T}));hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
