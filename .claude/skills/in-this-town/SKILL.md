@@ -52,6 +52,8 @@ python make_video.py post <name>               # only captions / logo / sound ag
 - The picture check knows common Hebrew words (list in `hebrew.py`); check the others by eye.
 - The logo and closing card are automatic. Settings: `brand/brand.json` in this skill, then run setup.sh again.
 
+**Follow-up films:** read `series/SERIES.md` first (same people, voices, places, running jokes).
+
 ## 2b. A film with characters who talk (three platform versions)
 `machluf/film.py` is a complete example: a living town (sets `town_edge/star/square/studio/aerial`), the owner's own character `machluf`, lines and voices in
 `LINES`, scenes in `beat(...)`. Copy it for a new story.
