@@ -26,6 +26,9 @@ cp "$K/brand/"* "$T/engine/brand/"
 
 [ -x "$T/venv/bin/python" ] || python3 -m venv "$T/venv"
 "$T/venv/bin/pip" install -q --disable-pip-version-check -r "$T/engine/requirements.txt" bpy==5.3.1
+[ -f "$T/engine/assets/avatars_classic/machluf/avatar.json" ] || (cd "$T/engine" && "$T/venv/bin/python" machluf/make_avatar.py)
+# the software graphics need many memory maps; with the default limit the drawing crashes every few frames
+sysctl -qw vm.max_map_count=2097152 2>/dev/null || true
 printf '#!/bin/sh\nexec "%s/venv/bin/python" "%s/blender_shim.py" "$@"\n' "$T" "$K" > "$T/blender"
 chmod +x "$T/blender"
 cat > "$T/env.sh" <<X

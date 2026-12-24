@@ -13,12 +13,11 @@ Answer in short, plain Hebrew. Don't show JSON or commands.
 bash .claude/skills/in-this-town/setup.sh      # a few minutes the first time, seconds after that
 source ~/town-video/env.sh                     # in every new shell; moves into the engine folder
 ```
-**Voice:** ElevenLabs, model `eleven_v3` (the one that speaks Hebrew; `multilingual_v2` does not). The key is a network
-secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix. It lives on the cloud
-environment `machluf-social-videos`; start video sessions there. If a voice call returns 401/403 or the host is blocked, the
-key is missing: the user adds it in that environment's settings, under Network secrets. Never ask for the key in chat. The Microsoft voice (edge-tts) uses WebSocket,
-which a cloud session cannot open; Kokoro has no Hebrew. A recording saved as `audio/vo_raw.mp3` always wins.
-The free ElevenLabs plan is reported to exclude commercial use: these are business videos, so say it once if they are on it.
+**Voice (free):** Google Gemini speech, native Hebrew, a different voice per character: `machluf/voice.py`, then `machluf/hear.py` has a
+second model write down what it hears. The key is `GEMINI_API_KEY` in the engine's `keys.env` (never committed), or a Network secret for
+`generativelanguage.googleapis.com`, header `x-goog-api-key`. The free tier allows few requests a day, so record several lines per request.
+Give only short tags such as `[sad]`: a longer direction gets read aloud. ElevenLabs (`eleven_v3`) also speaks Hebrew, but its free plan does not
+allow commercial use. Never ask for a key in chat. A recording saved as `audio/vo_raw.mp3` always wins.
 
 ## 1. Script
 Read the engine's `.claude/skills/town-story-scripts/SKILL.md` for structure (hook, loophole, callback). For Hebrew:
@@ -52,6 +51,19 @@ python make_video.py post <name>               # only captions / logo / sound ag
 - `signs` take Hebrew text and get a gold frame. They read only from the front (camera on the +y side); from behind they are blank. Built-in school signs are in English; choose angles or sets that avoid them.
 - The picture check knows common Hebrew words (list in `hebrew.py`); check the others by eye.
 - The logo and closing card are automatic. Settings: `brand/brand.json` in this skill, then run setup.sh again.
+
+## 2b. A film with characters who talk (three platform versions)
+`machluf/film.py` is a complete example: a living town (sets `town_edge/star/square/studio/aerial`), the owner's own character `machluf`, lines and voices in
+`LINES`, scenes in `beat(...)`. Copy it for a new story.
+```
+python machluf/voice.py && python machluf/voice.py finish     # voices, pace, word timing
+python machluf/film.py && python make_video.py check film     # scenes from the real timing
+python machluf/stills.py film                                 # LOOK, fix
+python machluf/draw.py final 720x1280 3 3                     # background, resumes; about 4 s a frame over all
+python machluf/edit.py ig final; python machluf/edit.py tt final; python machluf/edit.py yt final
+python machluf/cover.py ig                                    # and tt, yt
+```
+`machluf/score.py` composes original music, so there is nothing to license. Show the brand only near the end unless asked otherwise.
 
 ## 3. Deliver
 Look at `sheet_*.jpg`, check size, length and sound with ffprobe, then send `out.mp4` with SendUserFile. Say that you cannot
