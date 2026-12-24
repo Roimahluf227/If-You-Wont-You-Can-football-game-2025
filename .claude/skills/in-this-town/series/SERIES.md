@@ -34,7 +34,12 @@ to be seen, and helps them both. Running jokes: Mom's milk comment, the bell nob
 - Free tools only; nothing is bought without the owner's approval. Music is composed by `machluf/score.py`.
 - For film 2, copy `machluf/film.py`, keep CAST, VOICE, sets and camera rules, and write new LINES and beats. Keep film 1's file.
 
-## Asked for the next film
-- The owner wants the baker to be **איתי**: the sign "המאפייה של איתי", and a character made from a Roblox-style picture of איתי that the owner will upload,
-  wearing the baker's white chef uniform and hat. Film 1 keeps שלומי because the change would have delayed it. Ask for the picture if it has not arrived.
-  Places to change: the sign in `setlib/town_edge.py`, the phone screen in `machluf/edit.py`, the `chef` avatar in CAST.
+## From the next film on: איתי is the baker
+The owner replaced שלומי with **איתי** for all following films and sent his picture: `itay.jpg` (film 1 keeps שלומי). The sign reads "המאפייה של איתי".
+Build his avatar before anything else, the way `machluf/make_avatar.py` builds the owner's character, and keep it the same in every film:
+- curly dark brown hair showing under a tall white chef hat; thick dark brows, big brown eyes, closed-mouth smile, light-warm skin
+- white double-breasted chef jacket with black piping and two rows of black buttons, white apron tied with a bow
+- black and white checked trousers, black shoes with white laces, a wooden spoon in one hand
+Show the owner a turnaround of him before the long drawing.
+Places to change: the sign in `setlib/town_edge.py`, the phone screen in `machluf/edit.py`, the `chef` entry in CAST. He takes over the baker's role and voice (Fenrir)
+unless the owner asks for another voice.
