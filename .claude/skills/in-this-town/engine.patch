@@ -1,0 +1,840 @@
+diff --git a/audio_tools/make_voice.py b/audio_tools/make_voice.py
+index 78892b2..0a01e44 100644
+--- a/audio_tools/make_voice.py
++++ b/audio_tools/make_voice.py
+@@ -14,13 +14,16 @@ If the picked one fails, the free ones are tried next, so you always get a voice
+ """
+ import argparse
+ import asyncio
++import base64
+ import json
+ import os
+ import sys
++import urllib.error
+ import urllib.request
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ sys.path.insert(0, ROOT)
++import hebrew  # noqa: E402
+ import settings  # noqa: E402
+ 
+ DEFAULT_VOICE = {"edge": "en-US-AndrewNeural", "kokoro": "am_puck", "elevenlabs": "TX3LPaxmHKxFdv7VOQHJ"}
+@@ -78,24 +81,59 @@ def kokoro(text, voice, speed, out_dir):
+ 
+ 
+ def elevenlabs(text, voice, speed, out_dir):
++    """Hebrew needs eleven_v3 (multilingual_v2 does not speak it). Asks for letter timings too, so captions land
++    exactly on the voice; without them the words are aligned from the sound. The pace is set later (vo_prep)."""
+     key = settings.key("ELEVENLABS_API_KEY")
+-    if not key:
++    if not key and not os.environ.get("CLAUDE_CODE_REMOTE") and not os.environ.get("ELEVENLABS_PROXY_KEY"):
+         raise RuntimeError("no ELEVENLABS_API_KEY in keys.env")
+-    req = urllib.request.Request(
+-        "https://api.elevenlabs.io/v1/text-to-speech/%s" % voice,
+-        data=json.dumps(dict(text=text, model_id="eleven_multilingual_v2",
+-                             voice_settings=dict(stability=0.45, similarity_boost=0.8,
+-                                                 speed=max(0.7, min(1.2, speed))))).encode(),
+-        headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
++    he = hebrew.is_he(text)
++    cfg = settings.load()["voice"]
++    body = dict(text=text, model_id=cfg.get("elevenlabs_model") or ("eleven_v3" if he else "eleven_multilingual_v2"))
++    if he:
++        body.update(language_code="he", voice_settings=dict(stability=0.5, similarity_boost=0.8))
++    else:
++        body["voice_settings"] = dict(stability=0.45, similarity_boost=0.8, speed=max(0.7, min(1.2, speed)))
++
++    def post(tail):
++        # in a cloud session the network proxy puts the real key in; "proxy" is only a placeholder
++        req = urllib.request.Request("https://api.elevenlabs.io/v1/text-to-speech/%s%s" % (voice, tail),
++                                     data=json.dumps(body).encode(),
++                                     headers={"xi-api-key": key or "proxy", "Content-Type": "application/json"})
++        return urllib.request.urlopen(req, timeout=300).read()
+     path = os.path.join(out_dir, "vo_raw.mp3")
++    tj = os.path.join(out_dir, "raw_times.json")
+     try:
+-        data = urllib.request.urlopen(req, timeout=300).read()
++        try:
++            r = json.loads(post("/with-timestamps"))
++            data, al = base64.b64decode(r["audio_base64"]), r.get("alignment")
++        except urllib.error.HTTPError as e:
++            if e.code not in (400, 404, 422):
++                raise
++            data, al = post(""), None
+     except urllib.error.HTTPError as e:
+         raise RuntimeError("ElevenLabs said no (HTTP %d): %s" % (e.code, e.read()[:300].decode("utf8", "replace")))
+     open(path, "wb").write(data)
++    words = _word_times(al) if al else None
++    if words and [w for w, _, _ in words] == text.split():
++        json.dump(words, open(tj, "w", encoding="utf8"), ensure_ascii=False)
+     return path
+ 
+ 
++def _word_times(al):
++    """Letter timings -> [[word, start, end], ...]"""
++    out, cur = [], None
++    for c, s, e in zip(al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]):
++        if c.isspace():
++            cur = None
++        elif cur is None:
++            cur = [c, s, e]
++            out.append(cur)
++        else:
++            cur[0] += c
++            cur[2] = e
++    return out
++
++
+ PROVIDERS = dict(edge=edge, kokoro=kokoro, elevenlabs=elevenlabs)
+ 
+ 
+@@ -106,13 +144,16 @@ def make(clip, provider=None, voice=None, speed=None):
+     text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+     out_dir = os.path.join(clip, "audio")
+     os.makedirs(out_dir, exist_ok=True)
+-    for old in ("vo_raw.mp3", "vo_raw.wav"):
++    for old in ("vo_raw.mp3", "vo_raw.wav", "raw_times.json"):
+         if os.path.exists(os.path.join(out_dir, old)):
+             os.remove(os.path.join(out_dir, old))
+-    order = [provider] + [p for p in ("edge", "kokoro") if p != provider]
++    he = hebrew.is_he(text)
++    order = [provider] + [p for p in ("edge", "kokoro") if p != provider and not (he and p == "kokoro")]   # Kokoro has no Hebrew
+     for i, p in enumerate(order):
+         v = (voice or cfg.get(p + "_voice")) if i == 0 else cfg.get(p + "_voice")
+         v = (v or DEFAULT_VOICE[p]).split(" ")[0]
++        if he and p == "edge" and not v.startswith("he-"):
++            v = "he-IL-AvriNeural"
+         try:
+             path = PROVIDERS[p](text, v, speed, out_dir)
+             print("voice made with %s (%s) -> %s" % (p, v, path))
+diff --git a/audio_tools/narrate.py b/audio_tools/narrate.py
+index e8da8ff..793cd4a 100644
+--- a/audio_tools/narrate.py
++++ b/audio_tools/narrate.py
+@@ -17,6 +17,8 @@ import sys
+ import wave
+ 
+ import numpy as np
++sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++import hebrew as HB  # noqa: E402
+ from scipy.signal import resample_poly
+ 
+ SR = 24000                     # Kokoro's native rate
+@@ -24,7 +26,9 @@ GAP_SENTENCE = 0.32            # silence between sentences (a breath)
+ MAX_INNER_PAUSE = 0.24         # longest pause allowed inside a sentence (commas)
+ LEAD = 0.02
+ 
+-norm = lambda w: re.sub(r"[^a-z0-9'\-$%]", "", w.lower().replace("’", "'"))
++norm = lambda w: w if HB.is_he(w) else re.sub(r"[^a-z0-9'\-$%]", "", w.lower().replace("’", "'"))
++HE_WORDS = {}                  # aligner name -> Hebrew word
++HEBREW = False                 # set by aligner() callers when the script is Hebrew (digits are then read in Hebrew)
+ ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+ TENS = "x x twenty thirty forty fifty sixty seventy eighty ninety".split()
+ 
+@@ -38,6 +42,11 @@ def num(n):
+ 
+ 
+ def spoken(tok):
++    if HB.is_he(tok) or (HEBREW and re.search(r"\d", tok)):
++        ws = HB.spoken(tok)
++        for w in ws:
++            HE_WORDS[HB.key(w)] = w
++        return [HB.key(w) for w in ws]
+     out = []
+     for part in re.split(r"-", tok):
+         m = re.fullmatch(r"(\$?)(\d+)(%?)(st|nd|rd|th|s)?", part)
+@@ -49,6 +58,8 @@ def spoken(tok):
+ 
+ 
+ def syl(w):
++    if w in HE_WORDS:
++        return max(1, len(re.findall(r"AA|AH|EH|IY|OW", HB.phones(HE_WORDS[w]))))
+     return max(1, len(re.findall(r"[aeiouy]+", re.sub(r"e$", "", w) if len(w) > 3 else w)))
+ 
+ 
+@@ -66,7 +77,7 @@ def envelope_db(a, sr):
+     return 20 * np.log10(e + 1e-7)
+ 
+ 
+-def tidy(a, sr, max_pause=None):
++def tidy(a, sr, max_pause=None, track=None):
+     max_pause = MAX_INNER_PAUSE if max_pause is None else max_pause
+     """Trim silence at both ends and cap pauses inside the sentence."""
+     db = envelope_db(a, sr)
+@@ -75,7 +86,9 @@ def tidy(a, sr, max_pause=None):
+     if len(idx) == 0:
+         return a
+     hop = int(sr * 0.01)
+-    a = a[max(0, idx[0] * hop - int(0.01 * sr)):min(len(a), (idx[-1] + 1) * hop + int(0.03 * sr))]
++    lo, hi = max(0, idx[0] * hop - int(0.01 * sr)), min(len(a), (idx[-1] + 1) * hop + int(0.03 * sr))
++    a = a[lo:hi]
++    kept = []                                  # [(start, end) in the original samples] that survive, in order
+     db = envelope_db(a, sr)
+     quiet = np.append(db < np.percentile(db, 95) - 38, False)
+     parts, pos, s0, fade = [], 0, None, int(sr * 0.004)
+@@ -90,9 +103,13 @@ def tidy(a, sr, max_pause=None):
+                 seg = a[pos:qs + keep].copy()
+                 seg[-fade:] *= np.linspace(1, 0, fade)
+                 parts.append(seg)
++                kept.append((lo + pos, lo + qs + keep))
+                 pos = qe - keep
+     tail = a[pos:].copy()
+     parts.append(tail)
++    kept.append((lo + pos, lo + len(a)))
++    if track is not None:
++        track += kept
+     return np.concatenate(parts)
+ 
+ 
+@@ -105,6 +122,8 @@ def aligner():
+               ea="IY", oa="OW", oi="OY", oy="OY", qu="K W")
+ 
+     def g2p(w):
++        if w in HE_WORDS:
++            return HB.phones(HE_WORDS[w])
+         w = re.sub(r"[^a-z]", "", w); o = []; i = 0
+         while i < len(w):
+             if w[i:i + 2] in DG:
+diff --git a/bounce/render/blender_render.py b/bounce/render/blender_render.py
+index 22d0662..61d3c34 100644
+--- a/bounce/render/blender_render.py
++++ b/bounce/render/blender_render.py
+@@ -68,6 +68,7 @@ if FR:
+ ee = scene.eevee
+ ee.taa_render_samples = SAMPLES
+ final = QUALITY == "final"
++CLOUD = set(os.environ.get("CLOUD", "").split(",")) - {""}     # no graphics card: switch slow effects off
+ for attr, val in (("use_shadows", True), ("use_raytracing", final), ("shadow_ray_count", 3 if final else 1),
+                   ("shadow_step_count", 12 if final else 6), ("use_fast_gi", True),
+                   ("fast_gi_distance", 6.0), ("shadow_resolution_scale", 1.0 if final else 0.5),
+@@ -80,6 +81,13 @@ try:
+     ee.ray_tracing_options.resolution_scale = "2"
+ except Exception:
+     pass
++if "nogi" in CLOUD:
++    ee.use_fast_gi = False
++if "noshadow" in CLOUD:
++    ee.use_shadows = False
++if "hardshadow" in CLOUD:
++    ee.shadow_step_count = 1
++    ee.shadow_resolution_scale = 0.25
+ scene.view_settings.view_transform = "Standard"
+ scene.view_settings.look = "None"
+ scene.view_settings.exposure = 0.0
+@@ -517,7 +525,7 @@ def auto_fstop(D, fov_deg, px540, behind=12.0):
+ 
+ 
+ dof_table = LOOK.get("dof")
+-use_dof = DOF > 0 or (DOF == 0 and bool(dof_table))
++use_dof = "nodof" not in CLOUD and (DOF > 0 or (DOF == 0 and bool(dof_table)))
+ cam.data.dof.use_dof = use_dof
+ if DOF > 0:
+     cam.data.dof.aperture_fstop = DOF
+@@ -639,5 +647,12 @@ os.makedirs(outdir, exist_ok=True)
+ scene.render.filepath = os.path.join(outdir, "")
+ scene.render.use_file_extension = True
+ print("LOOK", LOOK["name"], "quality", QUALITY, "dof", "auto" if DOF == 0 else DOF)
++if "sunonly" in CLOUD or "sharpsun" in CLOUD:      # one light casts shadows: most of the cost, almost none of the look
++    for _l in bpy.data.lights:
++        if _l.type != "SUN" and "sunonly" in CLOUD:
++            _l.use_shadow = False
++        if _l.type == "SUN" and "sharpsun" in CLOUD:
++            _l.angle = 0.0
++            _l.shadow_maximum_resolution = 0.05
+ bpy.ops.render.render(animation=True)
+ print("RENDERED", scene.frame_start, scene.frame_end, "->", outdir)
+diff --git a/bounce/render/sets_school.py b/bounce/render/sets_school.py
+index 2b04b22..ee6d096 100644
+--- a/bounce/render/sets_school.py
++++ b/bounce/render/sets_school.py
+@@ -13,7 +13,11 @@ import random
+ 
+ import bpy
+ 
++import sys
++
+ import sets as S
++sys.path.insert(0, S.ROOT)
++import hebrew  # noqa: E402
+ from sets import Batch, mat, emit_mat, _noise_mat, _brick_mat, box, plane, point, lowpoly_pine, cutaway, hexcol
+ from sets import occluder, grass_mat, concrete_mat, asphalt_mat
+ 
+@@ -70,12 +74,14 @@ def checker_mat(name, c1, c2, tile, rough=0.22):
+ def text(body, loc, size, color, rot=(math.radians(90), 0, math.radians(180)), extrude=0.06, emit=0.0, align="CENTER",
+          font_bold=True):
+     cu = bpy.data.curves.new("txt", "FONT")
+-    cu.body = body
++    he = hebrew.is_he(body)
++    cu.body = hebrew.visual(body) if he else body
+     cu.size = size
+     cu.extrude = extrude
+     cu.align_x = align
+     cu.align_y = "CENTER"
+-    for path in (r"C:\Windows\Fonts\ARLRDBD.TTF", r"C:\Windows\Fonts\arialbd.ttf",
++    for path in ((S.os.path.join(S.ROOT, "assets", "fonts", "Fredoka-var.ttf"),) if he else ()) + (
++                 r"C:\Windows\Fonts\ARLRDBD.TTF", r"C:\Windows\Fonts\arialbd.ttf",
+                  S.os.path.join(S.ROOT, "assets", "fonts", "Montserrat-800.ttf")):
+         try:
+             cu.font = bpy.data.fonts.load(path, check_existing=True)
+diff --git a/bounce/run.py b/bounce/run.py
+index 408799f..9ba2d75 100644
+--- a/bounce/run.py
++++ b/bounce/run.py
+@@ -88,7 +88,25 @@ def main():
+         cmd += ["--quality", args.quality]
+     if args.look:
+         cmd += ["--look", args.look]
++    lo, hi = (int(v) for v in args.frames.split("-")) if args.frames else (1, len(data["frames"]))
+     r = subprocess.run(cmd, capture_output=True, text=True)
++    # Without a graphics card the drawing program can crash part-way: carry on from the first missing frame.
++    fails = 0
++    while "RENDERED" not in r.stdout and fails < 3:
++        have = sorted(glob.glob(os.path.join(fdir, "*.png")))
++        if not have:
++            break
++        os.remove(have[-1])                     # the last one may be half written
++        nxt = int(os.path.basename(have[-1])[:-4])
++        fails = fails + 1 if nxt <= lo else 0
++        lo = max(lo, nxt)
++        print("drawing stopped at frame %d of %d, carrying on" % (nxt, hi), flush=True)
++        c = [x for x in cmd]
++        if "--frames" in c:
++            c[c.index("--frames") + 1] = "%d-%d" % (lo, hi)
++        else:
++            c += ["--frames", "%d-%d" % (lo, hi)]
++        r = subprocess.run(c, capture_output=True, text=True)
+     if "RENDERED" not in r.stdout:
+         print(r.stdout[-4000:])
+         print(r.stderr[-4000:])
+diff --git a/bounce/tools/picture_check.py b/bounce/tools/picture_check.py
+index dfe6484..4345c6c 100644
+--- a/bounce/tools/picture_check.py
++++ b/bounce/tools/picture_check.py
+@@ -15,6 +15,8 @@ VOCAB = json.load(open(os.path.join(HERE, "..", "core", "picture_words.json"), e
+ import sys  # noqa: E402
+ sys.path.insert(0, os.path.join(HERE, "..", "core"))
+ import propinfo  # noqa: E402
++sys.path.insert(0, os.path.join(HERE, "..", ".."))
++import hebrew  # noqa: E402
+ RENDERABLE_HELD = set(propinfo.HAND)            # hand items the renderer builds (proplib + phone/camera)
+ 
+ 
+@@ -83,7 +85,7 @@ def _evidence(b):
+ 
+ 
+ def _words(text):
+-    return [w for w in re.findall(r"[a-z][a-z'\-]*", text.lower())]
++    return [w for w in re.findall(r"[a-z][a-z'\-]*", text.lower())] + hebrew.picture_words(text)
+ 
+ 
+ def check_beat(b):
+diff --git a/bounce/tools/plan_story.py b/bounce/tools/plan_story.py
+index 5d795e3..5cddbc5 100644
+--- a/bounce/tools/plan_story.py
++++ b/bounce/tools/plan_story.py
+@@ -66,7 +66,7 @@ def _words(text):
+ 
+ 
+ def _norm(w):
+-    return re.sub(r"[^a-z0-9']", "", w.lower())
++    return re.sub(r"[^a-z0-9'\u05d0-\u05ea]", "", w.lower())
+ 
+ 
+ class Plan:
+@@ -799,7 +799,7 @@ def build_beat(plan, i):
+         vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])
+         if "hide" in sg:
+             vis.append([at(sg["hide"]), False])
+-        S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#facc15"),
++        S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#fbcf63"),
+                             size=sg.get("size", 1.0), name="sign"))
+         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
+     for pr in b.get("props", []):
+diff --git a/bounce/tools/post.py b/bounce/tools/post.py
+index 74d6a29..5aab940 100644
+--- a/bounce/tools/post.py
++++ b/bounce/tools/post.py
+@@ -17,11 +17,18 @@ import math
+ import os
+ import subprocess
+ 
++import sys
++
+ import cv2
+ import numpy as np
+ from PIL import Image, ImageDraw, ImageFilter, ImageFont
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++sys.path[:0] = [ROOT, os.path.join(ROOT, "brand")]
++import hebrew  # noqa: E402
++import brand as BR  # noqa: E402
++BRAND = BR.load()
++STROKE = BR.rgb(BRAND, BRAND["caption_stroke"]) if BRAND else (0, 0, 0)
+ WINF = os.environ.get("WINDIR", r"C:\Windows") + r"\Fonts"
+ TITLE_FONTS = [(os.path.join(WINF, "SegUIVar.ttf"), "Semibold Display"), (os.path.join(WINF, "seguisb.ttf"), None),
+                (os.path.join(ROOT, "assets", "fonts", "Montserrat-800.ttf"), None)]
+@@ -44,6 +51,11 @@ STYLES = {
+ WORD_FONTS = [(os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf"), (700, 100))] + TITLE_FONTS
+ STYLES["word"] = dict(fonts=WORD_FONTS, cap=34.0 / 540, base=0.61, pitch=56 / 960, stroke=5.0 / 540, track=0.0,
+                       wrap=0.9, color=(255, 255, 255), pop=True)
++if BRAND:
++    STYLES["word"]["color"] = BR.rgb(BRAND, BRAND["caption"])
++    STYLES["emph"] = dict(STYLES["word"], color=BR.rgb(BRAND, BRAND["emphasis"]))
++else:
++    STYLES["emph"] = STYLES["word"]
+ _font_cache = {}
+ 
+ 
+@@ -112,6 +124,7 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
+     y = baseline_px if baseline_px is not None else st["base"] * H
+     out = []
+     for i, ln in enumerate(lines):
++        ln = hebrew.visual(ln)
+         w = _advances(font, ln, track)[1]
+         out.append((ln, (W - w) / 2, y + i * st["pitch"] * H, font, track, sw))
+     return out, out[-1][2] if out else y
+@@ -134,8 +147,8 @@ def _render(img, items, color, shadow=True):
+             xs, _ = _advances(font, ln, track)
+             for ch, cx in zip(ln, xs):
+                 if pass_ == "stroke":
+-                    d.text((x + cx, y), ch, font=font, anchor="ls", fill=(0, 0, 0, 255), stroke_width=sw,
+-                           stroke_fill=(0, 0, 0, 255))
++                    d.text((x + cx, y), ch, font=font, anchor="ls", fill=STROKE + (255,), stroke_width=sw,
++                           stroke_fill=STROKE + (255,))
+                 else:
+                     d.text((x + cx, y), ch, font=font, anchor="ls", fill=color + (255,))
+ 
+diff --git a/bounce/tools/story_render.py b/bounce/tools/story_render.py
+index 8d512e4..aace6cf 100644
+--- a/bounce/tools/story_render.py
++++ b/bounce/tools/story_render.py
+@@ -34,6 +34,7 @@ ap.add_argument("--ambience", action="store_true", help="add per-set ambience be
+ ap.add_argument("--jobs", type=int, default=3, help="segments rendered at the same time")
+ ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
+ ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
++ap.add_argument("--upscale", default=None, help="WxH: enlarge the drawn frames before captions and logo go on")
+ args = ap.parse_args()
+ clip = os.path.abspath(args.clip)
+ 
+@@ -97,6 +98,16 @@ if args.grade != "none":
+ else:
+     for s, d in pairs:
+         shutil.copyfile(s, d)
++if args.upscale:
++    import cv2
++    from concurrent.futures import ThreadPoolExecutor as _TP
++    UW, UH = (int(v) for v in args.upscale.split("x"))
++
++    def _up(f):
++        im = cv2.resize(cv2.imread(f), (UW, UH), interpolation=cv2.INTER_LANCZOS4)
++        cv2.imwrite(f, cv2.addWeighted(im, 1.35, cv2.GaussianBlur(im, (0, 0), 1.6), -0.35, 0))
++    with _TP(4) as ex:
++        list(ex.map(_up, [d for _, d in pairs]))
+ sfx.sort(key=lambda e: e[0])
+ json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
+ json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
+@@ -108,18 +119,31 @@ cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging k
+ if os.path.exists(cp):                         # show the spoken language
+     c = json.load(open(cp, encoding="utf8"))
+     words, times = c["words"], c["times"]
++emph = set()                                    # plan.json "emphasis": [words shown in the second brand colour]
++pj = os.path.join(clip, "plan.json")
++if os.path.exists(pj):
++    emph = set(json.load(open(pj, encoding="utf8")).get("emphasis", []))
+ caps = []
+ for k, w in enumerate(words):
+     t0 = times[k][0]
+     t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
+-    text = w.strip('".,!?;:¿¡').lower()
++    text = w.strip('".,!?;:¿¡״׳“”„').lower()
+     if text:
+-        caps.append([t0, t1, text, "word"])
++        caps.append([t0, t1, text, "emph" if w.strip('".,!?') in emph else "word"])
+ data = dict(fps=FPS, captions=caps, effects=[])
+ post.captions(fdir, data)
+ 
++# branding: corner logo, then a closing card (the music plays on under it)
++from PIL import Image  # noqa: E402
++files = sorted(glob.glob(os.path.join(fdir, "*.png")))
++post.BR.watermark(files, post.BRAND)
++total = tm["duration"]
++if files and post.BRAND:
++    added = post.BR.end_card(fdir, len(files) + 1, FPS, Image.open(files[0]).size, post.BRAND)
++    total = len(files) / FPS + added if added else total
++
+ # ------------------------------------------------------------------ 4. audio + encode
+-subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
++subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % total], cwd=clip,
+                check=True, env=dict(os.environ, MUSIC_DB=args.music_db))
+ post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+ silent = os.path.join(clip, "silent.mp4")
+diff --git a/bounce/tools/vo_prep.py b/bounce/tools/vo_prep.py
+index 810315b..c2156ab 100644
+--- a/bounce/tools/vo_prep.py
++++ b/bounce/tools/vo_prep.py
+@@ -23,6 +23,7 @@ maxp = float(sys.argv[4]) if len(sys.argv) > 4 else 0.22
+ A = os.path.join(clip, "audio")
+ raw = [os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw")][0]
+ SR = N.SR
++HE_SYL = float(os.environ.get("HE_SYL", "6.0"))
+ 
+ 
+ def read(path, sr):
+@@ -41,8 +42,16 @@ def write(path, a, sr):
+ 
+ 
+ a = read(raw, SR)
+-a = N.tidy(a, SR, maxp)
++kept = []
++a = N.tidy(a, SR, maxp, kept)
+ d0 = len(a) / SR
++toks = open(script, encoding="utf8").read().split()
++N.HEBREW = any(N.HB.is_he(t) for t in toks)
++if N.HEBREW and target <= 0:
++    # Hebrew packs more syllables into fewer words, so the pace is set in syllables: the format's hits run at
++    # 3.5-4.7 English words/s; about 6 syllables/s is the same energy and still clear in Hebrew.
++    target = N.syllables(toks) / HE_SYL
++target = target if target > 0 else 89.0
+ speed = min(1.25, max(1.0, d0 / target))
+ tight = os.path.join(A, "_tight.wav")
+ write(tight, a, SR)
+@@ -51,9 +60,29 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo
+                 "-ac", "1", out48], check=True)
+ a = read(out48, SR)
+ dur = len(a) / SR
+-toks = open(script, encoding="utf8").read().split()
+ align = N.aligner()
+-T = align(a, toks)
++
++
++def from_provider():
++    """Exact word times that came with the voice, moved through the pause trimming and the speed-up."""
++    p = os.path.join(A, "raw_times.json")
++    if not os.path.exists(p):
++        return None
++    w = json.load(open(p, encoding="utf8"))
++    if [x[0] for x in w] != toks:
++        return None
++
++    def move(t):
++        s, out = t * SR, 0
++        for k0, k1 in kept:
++            if s <= k0:
++                break
++            out += min(s, k1) - k0
++        return out / SR / speed
++    return [[move(s), max(move(e), move(s) + 0.04)] for _, s, e in w]
++
++
++T = from_provider() or align(a, toks)
+ T = N.fill(T, toks, dur)
+ json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
+           open(os.path.join(clip, "timings.json"), "w"), indent=0)
+diff --git a/brand/brand.py b/brand/brand.py
+new file mode 100644
+index 0000000..2d9d295
+--- /dev/null
++++ b/brand/brand.py
+@@ -0,0 +1,75 @@
++"""Business branding: caption colours, a small logo in the corner, and a closing card with the full logo.
++
++Everything comes from brand/brand.json and brand/logo.png. No brand.json = the engine's original look.
++"""
++import json
++import os
++
++import numpy as np
++from PIL import Image
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++
++
++def load():
++    p = os.path.join(HERE, "brand.json")
++    return json.load(open(p, encoding="utf8")) if os.path.exists(p) else {}
++
++
++def rgb(b, name):
++    c = b.get(name, name).lstrip("#")
++    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
++
++
++def _logo():
++    p = os.path.join(HERE, "logo.png")
++    return Image.open(p).convert("RGB") if os.path.exists(p) else None
++
++
++def emblem(b, width):
++    """The gold mark cut out of its black background (brightness becomes opacity)."""
++    im = _logo().crop(b["emblem_box"])
++    a = np.asarray(im).astype(np.float32)
++    al = np.clip((a.max(2) - 70) / 80, 0, 1)
++    im = Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8), "RGBA")
++    return im.resize((width, round(width * im.height / im.width)), Image.LANCZOS)
++
++
++def watermark(files, b):
++    """Top-left corner, clear of the app buttons (right side) and of the captions (lower middle)."""
++    if not (b.get("watermark") and _logo() and files):
++        return
++    W, H = Image.open(files[0]).size
++    m = emblem(b, int(W * 0.17))
++    sh = Image.new("RGBA", m.size, (0, 0, 0, 0))
++    sh.putalpha(m.getchannel("A").point(lambda v: int(v * 0.55)))
++    x, y, o = int(W * 0.05), int(H * 0.075), max(1, W // 270)
++    for f in files:
++        im = Image.open(f).convert("RGBA")
++        im.alpha_composite(sh, (x + o, y + o))
++        im.alpha_composite(m, (x, y))
++        im.convert("RGB").save(f)
++
++
++def end_card(fdir, first, fps, size, b):
++    """Adds the closing frames after frame `first` - 1. Returns how many seconds were added."""
++    secs = float(b.get("end_card_seconds", 0))
++    logo = _logo()
++    if secs <= 0 or logo is None:
++        return 0.0
++    W, H = size
++    n = int(round(secs * fps))
++    # feather the logo's edge so its dark panels melt into the black page
++    s = logo.width
++    g = np.clip(np.minimum(np.arange(s), np.arange(s)[::-1]) / (s * 0.10), 0, 1)
++    mask = Image.fromarray((np.minimum.outer(g, g) * 255).astype(np.uint8))
++    for i in range(n):
++        u = min(1.0, i / (0.35 * fps))
++        ease = 1 - (1 - u) ** 3
++        w = int(W * (0.86 + 0.14 * ease + 0.02 * i / n))
++        page = Image.new("RGB", (W, H), rgb(b, "black"))
++        page.paste(logo.resize((w, w), Image.LANCZOS), ((W - w) // 2, (H - w) // 2), mask.resize((w, w)))
++        if u < 1:
++            page = Image.blend(Image.new("RGB", (W, H), rgb(b, "black")), page, max(0.15, ease))
++        page.save(os.path.join(fdir, "%04d.png" % (first + i)))
++    return n / fps
+diff --git a/hebrew.py b/hebrew.py
+new file mode 100644
+index 0000000..112ad85
+--- /dev/null
++++ b/hebrew.py
+@@ -0,0 +1,136 @@
++"""Hebrew support: normalising, letter-to-sound for word timing, numbers, right-to-left drawing, picture-check words."""
++import re
++
++HE = re.compile(r"[\u05d0-\u05ea]")
++NIKUD = re.compile(r"[\u0591-\u05c7]")
++FINAL = str.maketrans("ךםןףץ", "כמנפצ")
++
++
++def is_he(s):
++    return bool(HE.search(s))
++
++
++def strip(w):
++    """Hebrew letters and digits only (no nikud, quotes or punctuation)."""
++    return re.sub(r"[^\u05d0-\u05ea0-9]", "", NIKUD.sub("", w))
++
++
++# ---------------------------------------------------------------- numbers -> words (only used for timing)
++ONES = "אפס אחת שתיים שלוש ארבע חמש שש שבע שמונה תשע עשר".split()
++TENS = "x x עשרים שלושים ארבעים חמישים שישים שבעים שמונים תשעים".split()
++HUND = "x מאה מאתיים שלושמאות ארבעמאות חמשמאות ששמאות שבעמאות שמונמאות תשעמאות".split()
++
++
++def number(n):
++    if n <= 10: return [ONES[n]]
++    if n < 20: return [ONES[n - 10], "עשרה"]
++    if n < 100: return [TENS[n // 10]] + (["ו" + ONES[n % 10]] if n % 10 else [])
++    if n < 1000: return [HUND[n // 100]] + (number(n % 100) if n % 100 else [])
++    if n < 10 ** 6:
++        k = n // 1000
++        return (["אלף"] if k == 1 else ["אלפיים"] if k == 2 else number(k) + ["אלף"]) + (number(n % 1000) if n % 1000 else [])
++    return number(n // 10 ** 6) + ["מיליון"] + (number(n % 10 ** 6) if n % 10 ** 6 else [])
++
++
++def spoken(tok):
++    """Caption token -> the Hebrew words that are said."""
++    out = []
++    for p in re.findall(r"\d[\d,]*|[\u05d0-\u05ea]+", NIKUD.sub("", tok).replace('"', "").replace("״", "").replace("'", "").replace("׳", "")):
++        out += number(int(p.replace(",", ""))) if p[0].isdigit() else [p]
++    if "%" in tok: out.append("אחוז")
++    if "₪" in tok: out.append("שקל")
++    return out
++
++
++# ---------------------------------------------------------------- letters -> ARPAbet (rough; anchors the aligner)
++CONS = {"ב": "V", "ג": "G", "ד": "D", "ז": "Z", "ח": "HH", "ט": "T", "כ": "K", "ל": "L", "מ": "M", "נ": "N", "ס": "S",
++        "פ": "F", "צ": "T S", "ק": "K", "ר": "R", "ש": "SH", "ת": "T"}
++
++
++def phones(w):
++    """Unpointed Hebrew has no short vowels, so an open vowel is put between two consonants."""
++    w = strip(w)
++    end, w = w[-1:], w.translate(FINAL)
++    out, n, vowel = [], len(w), True
++    for i, c in enumerate(w):
++        last = i == n - 1
++        if c in "אע":
++            if not last or not vowel: out.append("AA"); vowel = True
++        elif c == "ה":
++            if last: out += [] if vowel and out else ["AA"]
++            else: out.append("HH"); vowel = False
++            if last: vowel = True
++        elif c == "ו":
++            if i == 0: out += ["V", "EH"]
++            else: out.append("OW")
++            vowel = True
++        elif c == "י":
++            if i == 0: out += ["Y"]; vowel = False
++            else: out.append("IY"); vowel = True
++        else:
++            nxt = w[i + 1] if not last else ""
++            if out and not vowel: out.append("AH" if i % 2 else "EH")
++            p = CONS[c]
++            if c == "ב" and i == 0: p = "B"
++            if c == "פ" and (i == 0) : p = "P"
++            if c == "כ" and (end == "ך" and last): p = "HH"
++            out.append(p); vowel = False
++            if last and out == [p]: out.append("EH")
++            del nxt
++    return " ".join(out) or "AH"
++
++
++LAT = {c: a for c, a in zip("אבגדהוזחטיכלמנסעפצקרשתךםןףץ", "abgdhwzxtyklmnsepcqrjvkmnfc")}
++
++
++def key(w):
++    """A made-up a-z name for a Hebrew word, so it can live in the aligner's dictionary."""
++    return "zzh" + "".join(LAT.get(c, "") for c in strip(w))
++
++
++# ---------------------------------------------------------------- drawing
++def visual(line):
++    """Logical text -> left-to-right drawing order (Pillow draws the letters one by one)."""
++    if not is_he(line):
++        return line
++    out = line[::-1].translate(str.maketrans("()[]", ")(]["))
++    return re.sub(r"[%₪]?[0-9A-Za-z](?:[0-9A-Za-z.,:@/'+ -]*[0-9A-Za-z])?[$]?", lambda m: m.group(0)[::-1], out)
++
++
++
++# ---------------------------------------------------------------- picture check: Hebrew word -> vocabulary word
++WORDS = """
++שלט:controller טלפון:phone פלאפון:phone סלפי:selfie מצלמה:camera פיצה:pizza סקייטבורד:skateboard פחית:soda שיעורי:homework
++מחברת:notebook סכין:knife קפה:coffee כוס:mug מנורה:lamp בוץ:mud עוגייה:cookie עוגיות:cookies צלחת:plate צלחות:plates
++אופניים:bike שיניים:teeth כרטיס:ticket מגש:tray דלת:door קן:nest אוטובוס:bus שולחן:table מיטה:bed מראה:mirror נדנדה:swing
++מדרגות:stairs שירותים:bathroom מטבח:kitchen כיתה:classroom חצר:yard קפיטריה:cafeteria מסדרון:hallway חדר:bedroom פארק:park
++מדרכה:sidewalk רחוב:street כביש:road בית:house ספסל:bench מגלשה:slide יושב:sit יושבת:sit יושבים:sit ישב:sat ישבה:sat
++ישן:sleep ישנה:sleep נרדם:sleep אוכל:eat אוכלת:eat אוכלים:eat אכל:ate רוכב:ride רכב:rode מחבק:hug חיבק:hug נתן:gave נתנה:gave
++נופל:fall נופלת:fall נופלים:fall נפל:fell נפלה:fell נפלו:fell קופץ:jump קופצת:jump קופצים:jump קפץ:jumped קפצה:jumped
++שוקע:sink שקע:sank מנופף:wave נופף:waved מצביע:point הצביע:pointed הולך:walk הולכת:walk הולכים:walk הלך:walked הלכה:walked
++רץ:run רצים:run רצו:ran בוכה:cry בכה:cried בכתה:cried דמעות:tears צוחק:laugh צוחקת:laugh צוחקים:laugh צחק:laughed
++עוקבים:followers קהל:crowd כנפיים:wings חיפושית:beetle מלכה:queen טוש:marker מצייר:draw צייר:drew עף:fly עפה:flew טס:fly
++רופא:doctor רופאה:doctor חתונה:wedding כלה:bride חתן:groom טלוויזיה:tv מיקרופון:microphone כדור:ball כדורגל:soccer
++תמונה:photo תמונות:photos צילום:photo כלב:dog כלבים:dogs מבוך:maze שער:gate קיר:wall קירות:walls פסל:statue שלולית:puddle
++מפות:maps יונה:pigeon יונים:pigeons תרנגול:turkey
++""".split()
++VOC = dict(x.split(":") for x in WORDS)
++
++
++def picture_words(text):
++    """The checker's English words named by a Hebrew line (prefixes ו ה ב ל מ ש כ are peeled off)."""
++    out = []
++    text = NIKUD.sub("", text)
++    for phrase, word in (("בית ספר", None), ("בית הספר", None), ("בית קפה", None), ("ארוחת בוקר", "breakfast"),
++                         ("ארוחת צהריים", "lunch"), ("ארוחת צהרים", "lunch")):
++        if phrase in text:
++            text = text.replace(phrase, " ")
++            if word: out.append(word)
++    for w in re.findall(r"[\u05d0-\u05ea]+", text):
++        for cut in range(0, 4):
++            if cut and (len(w) - cut < 2 or w[cut - 1] not in "והבלמשכ"):
++                break
++            if w[cut:] in VOC:
++                out.append(VOC[w[cut:]])
++                break
++    return out
+diff --git a/make_video.py b/make_video.py
+index 34313f5..d0b56d9 100644
+--- a/make_video.py
++++ b/make_video.py
+@@ -192,6 +192,34 @@ def _render(a, extra):
+     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
+ 
+ 
++def cmd_stills(a):
++    """Three quick pictures per beat, to look at the staging before a long render -> <clip>/stills.jpg"""
++    import cv2
++    import numpy as np
++    d = clip_dir(a.name)
++    st = _story(d)
++    rows = []
++    env0 = dict(os.environ, CLOUD=os.environ.get("CLOUD", "nodof,nogi,noshadow"))
++    for i, (nm, t0, t1, *_r) in enumerate(st.SEGMENTS):
++        f0, f1 = st.frames_of(t0, t1)
++        n, tiles = f1 - f0, []
++        out = os.path.join(d, "stills", str(i))
++        for k in sorted({1, max(1, n // 2), max(1, n - 2)}):
++            subprocess.run([sys.executable, os.path.join(B, "run.py"), os.path.join(d, "story.py"), "--fps", str(st.FPS),
++                            "--res", "270x480", "--samples", "1", "--quality", "preview", "--sheet-only",
++                            "--frames", "%d-%d" % (k, k), "--out", out], env=dict(env0, SEG=str(i)), capture_output=True)
++            im = cv2.imread(os.path.join(out, "frames", "%04d.png" % k))
++            tiles.append(im if im is not None else np.zeros((480, 270, 3), np.uint8))
++        while len(tiles) < 3:
++            tiles.append(np.zeros((480, 270, 3), np.uint8))
++        cv2.putText(tiles[0], "beat %d" % i, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
++        rows.append(np.hstack(tiles))
++    if len(rows) % 2:
++        rows.append(np.zeros_like(rows[0]))
++    cv2.imwrite(os.path.join(d, "stills.jpg"), np.vstack([np.hstack(rows[j:j + 2]) for j in range(0, len(rows), 2)]))
++    print("look at", os.path.join(d, "stills.jpg"))
++
++
+ def cmd_demo(a):
+     """The test video: copies examples/demo into bounce/clips/demo, then voice, check and a quick render."""
+     import shutil
+@@ -231,11 +259,12 @@ def cmd_cast():
+ 
+ def main():
+     ap = argparse.ArgumentParser()
+-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
++    ap.add_argument("cmd", choices=["new", "voice", "check", "stills", "preview", "final", "cloud", "post", "dub", "cast", "demo"])
+     ap.add_argument("name", nargs="?")
+     ap.add_argument("--script")
+     ap.add_argument("--text")
+-    ap.add_argument("--target", type=float, default=89.0)
++    ap.add_argument("--target", type=float, default=0.0,
++                    help="seconds; 0 = natural pace (Hebrew: about 6 syllables a second)")
+     ap.add_argument("--jobs", default=None)
+     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
+     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+@@ -261,6 +290,13 @@ def main():
+         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
+     elif a.cmd == "final":
+         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
++    elif a.cmd == "cloud":
++        # no graphics card (cloud session): drawn at 720x1280 with light effects, delivered at 1080x1920
++        os.environ.setdefault("CLOUD", "nodof,nogi,sharpsun,sunonly")
++        _render(a, ["--res", "720x1280", "--samples", "3", "--quality", "preview", "--jobs", "2",
++                    "--upscale", "1080x1920"])
++    elif a.cmd == "stills":
++        cmd_stills(a)
+     elif a.cmd == "dub":
+         cmd_dub(a)
+     elif a.cmd == "post":
+diff --git a/settings.example.json b/settings.example.json
+index 63b8d75..b1954db 100644
+--- a/settings.example.json
++++ b/settings.example.json
+@@ -1,10 +1,11 @@
+ {
+   "voice": {
+-    "provider": "edge",
++    "provider": "elevenlabs",
+     "speed": 1.1,
+     "edge_voice": "en-US-AndrewNeural",
+     "kokoro_voice": "am_puck",
+-    "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"
++    "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ",
++    "elevenlabs_model": ""
+   },
+   "blender": "",
+   "render_jobs": 3
