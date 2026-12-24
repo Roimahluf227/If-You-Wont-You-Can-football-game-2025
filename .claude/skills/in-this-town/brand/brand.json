@@ -1,0 +1,13 @@
+{
+  "name": "Machluf Social",
+  "gold": "#fbcf63",
+  "gold_dark": "#b36e21",
+  "silver": "#f2ebe7",
+  "black": "#060504",
+  "caption": "gold",
+  "caption_stroke": "black",
+  "emphasis": "silver",
+  "watermark": true,
+  "emblem_box": [235, 165, 1055, 622],
+  "end_card_seconds": 2.2
+}
