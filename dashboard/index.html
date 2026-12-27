@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>חיבורים ביצר – דשבורד Meta Ads</title>
+<title>חיבורים בחצר – דשבורד Meta Ads</title>
 <meta name="claude:search" content="Hebrew right-to-left dashboard for Meta Ads (Facebook and Instagram). Load Ads Manager CSV or Excel exports to see impressions, reach, frequency, link clicks, purchases, ROAS and CPA by campaign, ad set and ad, with exact placements, gender, age and region, by day, week, two weeks, month or custom dates, plus creative, audience, placement and budget recommendations. White page with mint, black and gold. Opens with sample data.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
@@ -61,7 +61,7 @@ textarea{width:100%;border:1px solid #cbd1cd;border-radius:10px;padding:10px;min
 @media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}.k4{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.k3{grid-template-columns:minmax(0,1fr)}.card{padding:16px}.filters label{flex:1 1 140px}.filters select{max-width:none;width:100%}.fs{grid-template-columns:104px 1fr 66px;gap:8px;font-size:14px}}
 </style></head><body>
-<header><div class="w top"><div><h1>חיבורים ביצר</h1><p class="mut">ביצועי קמפיינים ב-Meta Ads · פייסבוק ואינסטגרם · <span id="period"></span></p></div>
+<header><div class="w top"><div><h1>חיבורים בחצר</h1><p class="mut">ביצועי קמפיינים ב-Meta Ads · פייסבוק ואינסטגרם · <span id="period"></span></p></div>
 <div class="btns"><button class="pri" id="bImp">טעינת ייצוא מ-Ads Manager</button><button id="bSet">יעדים וספים</button></div></div>
 <div id="demo"><div class="w">נתוני הדגמה בלבד. אלה לא הנתונים של החשבון, וכך גם המסקנות והיעדים. טעינת קובץ ייצוא תחליף הכול.</div></div>
 <div id="real" class="w mut" style="padding-bottom:12px" hidden><span id="src"></span> <button id="bDemo" style="min-height:36px;padding:2px 10px;font-size:14px">הסרת הקובץ וחזרה להדגמה</button></div></header>
@@ -307,7 +307,7 @@ const CAT=['סוג הקמפיין והמבנה','הקהל והמיקוד','המ�
 function recs(){const{o,V}=insights(),A=cur.A;$('recNote').innerHTML=(D.demo?'<b>מחושב מנתוני ההדגמה.</b> ':'')+'מתעדכן לפי הסינון.'+(A.pur!=null&&A.pur<20?` <b>זהירות: רק ${int(A.pur)} רכישות בתקופה, ולכן המסקנות ראשוניות.</b>`:'');
 $('verdict').innerHTML=`<div class="verdict ${V[0]||''}" ${V[0]?'':'style="background:#e9edea"'}><h3>${V[1]}</h3><p>${V[2]}</p></div>`;
 $('recs').innerHTML=o.map((a,i)=>`<div class="card"><h3 style="font-size:20px;margin-bottom:12px">${CAT[i]}</h3>${a.map(x=>`<div class="it"><span class="chip ${PR[x.p][1]}">${PR[x.p][0]}</span>${x.chk?' <span class="chip">לבדיקה ידנית</span>':''}<b class="t">${x.t}</b><p class="mut">${x.e}</p><p>${x.a}</p></div>`).join('')}</div>`).join('');
-$('bCopy').onclick=async()=>{const t=(D.demo?'(נתוני הדגמה)\n':'')+'חיבורים ביצר – מסקנות Meta Ads\n'+$('period').textContent+'\n\n'+V[1]+': '+strip(V[2])+'\n'+o.map((a,i)=>'\n'+CAT[i]+'\n'+a.map(x=>`- [${PR[x.p][0]}] ${strip(x.t)}. ${strip(x.e)} ${strip(x.a)}`).join('\n')).join('\n');let m='הועתק';try{await navigator.clipboard.writeText(t)}catch{m='ההעתקה נחסמה בדפדפן'}$('bCopy').textContent=m;setTimeout(()=>$('bCopy').textContent='העתקת המסקנות',2000)}}
+$('bCopy').onclick=async()=>{const t=(D.demo?'(נתוני הדגמה)\n':'')+'חיבורים בחצר – מסקנות Meta Ads\n'+$('period').textContent+'\n\n'+V[1]+': '+strip(V[2])+'\n'+o.map((a,i)=>'\n'+CAT[i]+'\n'+a.map(x=>`- [${PR[x.p][0]}] ${strip(x.t)}. ${strip(x.e)} ${strip(x.a)}`).join('\n')).join('\n');let m='הועתק';try{await navigator.clipboard.writeText(t)}catch{m='ההעתקה נחסמה בדפדפן'}$('bCopy').textContent=m;setTimeout(()=>$('bCopy').textContent='העתקת המסקנות',2000)}}
 
 const COL=[['name','שם'],['on','סטטוס'],['tag','תגית'],['imp','חשיפות'],['reach','תפוצה'],['freq','תדירות'],['clicks','הקלקות על לינק'],['ctr','CTR'],['cpc','CPC'],['r1','הגעה לדף'],['pur','רכישות'],['cpa','CPA'],['spend','הוצאה'],['rev','הכנסות'],['roas','ROAS']];
 function tview(){const a=cur[T.l].filter(e=>(!T.q||(e.name+' '+e.par).toLowerCase().includes(T.q.toLowerCase()))&&(!T.tag||e.tag==T.tag)),k=T.sort;return a.sort((a,b)=>{const x=a[k],y=b[k];if(x==null||y==null)return(x==null)-(y==null);return(typeof x=='string'?x.localeCompare(y,'he'):x-y)*T.dir})}
